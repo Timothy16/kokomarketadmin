@@ -1,5 +1,7 @@
 <script setup lang="ts">
-// Placeholder until the first admin screen is designed.
+// Placeholder until the dashboard is designed.
+definePageMeta({ middleware: 'auth' })
+
 useHead({ title: 'Home' })
 </script>
 

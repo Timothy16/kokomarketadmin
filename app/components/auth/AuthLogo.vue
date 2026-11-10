@@ -1,0 +1,18 @@
+<template>
+  <div class="flex items-center gap-2.5">
+    <span class="grid size-10 shrink-0 place-items-center rounded-input bg-g-50">
+      <NuxtImg
+        src="/images/demo/logo-mark-green.png"
+        alt=""
+        width="22"
+        height="22"
+        densities="x1 x2"
+        class="size-[22px]"
+      />
+    </span>
+    <span class="flex flex-col pt-px">
+      <span class="text-[19px] font-extrabold leading-[19px] tracking-[-0.03em] text-ink">Koko Market</span>
+      <span class="mt-1 text-[11.5px] font-bold uppercase leading-[normal] tracking-[0.08em] text-g-500">Admin</span>
+    </span>
+  </div>
+</template>

@@ -98,6 +98,8 @@ export default <Partial<Config>>{
         'auth-panel': '560px',
         'auth-form': '624px',    // registration form column (6-step stepper)
         status: '720px',
+        'auth-card': '480px',    // admin login / set-password card
+        'auth-art': '744px',     // admin auth illustration (desktop)
       },
 
       borderRadius: {
@@ -120,6 +122,14 @@ export default <Partial<Config>>{
         'auth-card': '0 12px 40px -14px rgba(3,41,30,0.35)', // login frame card (Figma 2404:236)
         drawer: '-20px 0 50px -20px rgba(3,41,30,0.35)',    // level 2
         'new-order': '0 0 0 2px #E5484D, 0 0 0 6px #FDECEC',
+        'auth-float': '0 30px 70px -28px rgba(3,41,30,0.22)', // admin login card on the light glow
+      },
+
+      // Admin auth background: g-100 glow top left, faint green bottom right, over bg-app.
+      backgroundImage: {
+        'auth-glow':
+          'radial-gradient(70% 60% at 14% 8%, #D8F5E4 0%, rgba(216,245,228,0) 100%), '
+          + 'radial-gradient(45% 45% at 92% 96%, #E3F3EA 0%, rgba(227,243,234,0) 100%)',
       },
 
       backgroundColor: {

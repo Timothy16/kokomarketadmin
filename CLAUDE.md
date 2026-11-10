@@ -122,7 +122,10 @@ the fontSize tokens. `text-overline` must also get `uppercase`.
 - **Admin sidebar: dark `bg-g-900`, 256 wide (`w-sidebar-admin`).**
 - Top bar 76 high (`h-topbar`), white, bottom border, 32 side padding.
 - Content padding 28 top / 32 sides on `bg-app`. Card gap 16–20.
-- Auth (admin login): brand panel 560 (`bg-g-900` + photo) + form column 560.
+- Auth (admin login, set password): **light** layout, not the dark panel (owner's decision, Nov 2026).
+  `layouts/auth.vue` = `bg-app bg-auth-glow`; line illustration left (`AuthIllustration`, SVG in
+  `public/images/auth/`, hidden below `lg`), white `AuthCard` right (480, `rounded-modal`,
+  `shadow-auth-float`). Phones: card only, 16 gutters.
 - Status pages: centred 720 column. KPI row: 4–5 equal columns, gap 16.
 - Elevation: flat by default (1px `border-line`). Shadows only for floating things.
 - Phones (390): the sidebar becomes a slide-in drawer from a menu button in the top bar (admins work
