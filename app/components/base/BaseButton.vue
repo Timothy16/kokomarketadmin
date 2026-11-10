@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
 
-type Variant = 'primary' | 'secondary' | 'outline' | 'light' | 'destructive'
+type Variant = 'primary' | 'secondary' | 'outline' | 'light' | 'destructive' | 'destructive-light'
 type Size = 'lg' | 'md' | 'sm' | 'icon'
 
 const props = withDefaults(
@@ -29,13 +29,15 @@ const NuxtLink = resolveComponent('NuxtLink')
 const isDisabled = computed(() => props.disabled || props.loading)
 
 const variantClass: Record<Variant, string> = {
-  primary: 'bg-primary text-white',
+  'primary': 'bg-primary text-white',
   // Design-system secondary: 1.5px field border.
-  secondary: 'border-[1.5px] border-field bg-surface text-g-700 hover:bg-g-25',
+  'secondary': 'border-[1.5px] border-field bg-surface text-g-700 hover:bg-g-25',
   // Green-outlined secondary used on the auth frame.
-  outline: 'border border-primary bg-surface text-g-700 hover:bg-g-25',
-  light: 'bg-g-50 text-g-700 hover:bg-g-100',
-  destructive: 'bg-danger-solid text-white',
+  'outline': 'border border-primary bg-surface text-g-700 hover:bg-g-25',
+  'light': 'bg-g-50 text-g-700 hover:bg-g-100',
+  'destructive': 'bg-danger-solid text-white',
+  // Light destructive, e.g. "Deactivate Brian" in a drawer.
+  'destructive-light': 'border border-danger-line bg-row-problem text-danger hover:bg-danger-bg',
 }
 
 const sizeClass: Record<Size, string> = {

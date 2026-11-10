@@ -1,0 +1,193 @@
+<script setup lang="ts">
+import type { Admin } from '~/composables/useAdmins'
+
+defineProps<{ admins: readonly Admin[] }>()
+defineEmits<{ edit: [admin: Admin] }>()
+</script>
+
+<!-- Desktop (xl): table. Smaller screens: one card per admin. -->
+<template>
+  <div>
+    <div class="hidden overflow-hidden rounded-card border border-line bg-surface xl:block">
+      <table class="w-full table-fixed text-left">
+        <caption class="sr-only">
+          Admins
+        </caption>
+        <colgroup>
+          <col class="w-[276px]">
+          <col class="w-[164px]">
+          <col>
+          <col class="w-[150px]">
+          <col class="w-[134px]">
+          <col class="w-[86px]">
+        </colgroup>
+        <thead class="bg-table-head">
+          <tr class="h-[46px] border-b border-line text-xs font-bold uppercase tracking-[0.03em] text-soft">
+            <th
+              scope="col"
+              class="pl-[22px] font-bold"
+            >
+              Name
+            </th>
+            <th
+              scope="col"
+              class="font-bold"
+            >
+              Role
+            </th>
+            <th
+              scope="col"
+              class="font-bold"
+            >
+              Modules
+            </th>
+            <th
+              scope="col"
+              class="font-bold"
+            >
+              Status
+            </th>
+            <th
+              scope="col"
+              class="font-bold"
+            >
+              Last active
+            </th>
+            <th
+              scope="col"
+              class="pr-[23px]"
+            >
+              <span class="sr-only">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="admin in admins"
+            :key="admin.id"
+            class="border-b border-line last:border-0"
+          >
+            <td class="h-[70px] py-3 pl-[22px] pr-3">
+              <div class="flex items-center gap-3">
+                <AdminAvatar
+                  :name="admin.firstName"
+                  :src="admin.avatar"
+                  :tone="admin.tone"
+                />
+                <div class="min-w-0">
+                  <p
+                    class="truncate text-[15px] font-semibold leading-[normal]"
+                    :class="admin.status === 'deactivated' ? 'text-soft' : 'text-ink'"
+                  >
+                    {{ fullName(admin) }}
+                  </p>
+                  <p class="mt-0.5 truncate text-table leading-[normal] text-soft">
+                    {{ admin.username }}
+                  </p>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 pr-3">
+              <AdminsRoleTag :role="admin.role" />
+            </td>
+            <td class="py-3 pr-4">
+              <div class="flex flex-wrap gap-2">
+                <AdminsModuleChips
+                  :role="admin.role"
+                  :modules="admin.modules"
+                />
+              </div>
+            </td>
+            <td class="py-3 pr-3">
+              <AdminsStatus :status="admin.status" />
+            </td>
+            <td class="py-3 pr-3 text-sm leading-[normal] text-soft">
+              {{ formatLastActive(admin.lastActive) }}
+            </td>
+            <td class="py-3 pr-[23px] text-right">
+              <span
+                v-if="admin.role === 'super-admin'"
+                class="inline-flex items-center gap-1.5 text-[15px] font-semibold leading-[normal] text-faint"
+              >
+                <IconLock :size="15" />
+                Owner
+              </span>
+              <button
+                v-else
+                type="button"
+                class="-mr-1.5 rounded-sm px-1.5 py-1 text-[15px] font-bold leading-[normal] text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+                :aria-label="`Edit ${fullName(admin)}`"
+                @click="$emit('edit', admin)"
+              >
+                Edit
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ul class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:hidden">
+      <li
+        v-for="admin in admins"
+        :key="admin.id"
+        class="rounded-card border border-line bg-surface p-4"
+      >
+        <div class="flex items-center gap-3">
+          <AdminAvatar
+            :name="admin.firstName"
+            :src="admin.avatar"
+            :tone="admin.tone"
+          />
+          <div class="min-w-0 flex-1">
+            <h3
+              class="truncate text-[15px] font-semibold leading-[normal]"
+              :class="admin.status === 'deactivated' ? 'text-soft' : 'text-ink'"
+            >
+              {{ fullName(admin) }}
+            </h3>
+            <p class="mt-0.5 truncate text-table leading-[normal] text-soft">
+              {{ admin.username }}
+            </p>
+          </div>
+          <span
+            v-if="admin.role === 'super-admin'"
+            class="inline-flex items-center gap-1.5 text-sm font-semibold text-faint"
+          >
+            <IconLock :size="14" />
+            Owner
+          </span>
+          <BaseButton
+            v-else
+            variant="light"
+            size="sm"
+            :aria-label="`Edit ${fullName(admin)}`"
+            @click="$emit('edit', admin)"
+          >
+            Edit
+          </BaseButton>
+        </div>
+        <div class="mt-3 flex flex-wrap gap-1.5">
+          <AdminsRoleTag :role="admin.role" />
+          <AdminsModuleChips
+            :role="admin.role"
+            :modules="admin.modules"
+          />
+        </div>
+        <div class="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
+          <AdminsStatus :status="admin.status" />
+          <span class="text-table text-soft">
+            <span class="sr-only">Last active: </span>{{ formatLastActive(admin.lastActive) }}
+          </span>
+        </div>
+      </li>
+    </ul>
+
+    <p
+      v-if="!admins.length"
+      class="rounded-card border border-line bg-surface px-5 py-10 text-center text-body text-soft"
+    >
+      No admins here.
+    </p>
+  </div>
+</template>

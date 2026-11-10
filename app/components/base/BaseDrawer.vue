@@ -4,8 +4,9 @@
  * Desktop: 520 wide, slides in from the right with `shadow-drawer`.
  * Phones: full-screen sheet that rises from the bottom.
  * The backdrop fades, the panel glides in (700ms, out-expo) and the content follows a beat later.
+ * `#header` replaces the title (e.g. avatar + name); give its heading `:id="titleId"` from the slot.
  */
-defineProps<{ title: string }>()
+withDefaults(defineProps<{ title?: string }>(), { title: '' })
 
 const open = defineModel<boolean>('open', { default: false })
 const dialog = ref<HTMLDialogElement | null>(null)
@@ -36,7 +37,29 @@ const { visible, onCancel } = useDialogTransition(dialog, open)
         ? 'translate-x-0 translate-y-0 duration-700 ease-out-expo'
         : 'translate-y-full duration-300 ease-in sm:translate-x-full sm:translate-y-0'"
     >
-      <header class="flex items-center justify-between gap-4 border-b border-line px-5 pb-4 pt-[max(16px,env(safe-area-inset-top))] sm:px-7 sm:pb-5 sm:pt-6">
+      <header
+        v-if="$slots.header"
+        class="flex items-start gap-4 border-b border-line px-5 pb-4 pt-[max(16px,env(safe-area-inset-top))] sm:px-7 sm:pb-5 sm:pt-6"
+      >
+        <div class="min-w-0 flex-1">
+          <slot
+            name="header"
+            :title-id="titleId"
+          />
+        </div>
+        <button
+          type="button"
+          class="grid size-[34px] shrink-0 place-items-center rounded-full bg-chip text-soft transition-colors hover:bg-line hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+          aria-label="Close"
+          @click="open = false"
+        >
+          <IconX :size="16" />
+        </button>
+      </header>
+      <header
+        v-else
+        class="flex items-center justify-between gap-4 border-b border-line px-5 pb-4 pt-[max(16px,env(safe-area-inset-top))] sm:px-7 sm:pb-5 sm:pt-6"
+      >
         <h2
           :id="titleId"
           class="text-[22px] font-extrabold leading-[1.2] tracking-[-0.03em] text-ink sm:text-h2 sm:leading-[1.2]"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-type Tone = 'warning' | 'danger' | 'neutral' | 'success' | 'brand'
+type Tone = 'warning' | 'danger' | 'neutral' | 'success' | 'brand' | 'gold'
 
 withDefaults(defineProps<{ tone?: Tone, size?: 'sm' | 'md' }>(), { tone: 'neutral', size: 'md' })
 
@@ -9,6 +9,8 @@ const toneClass: Record<Tone, string> = {
   neutral: 'bg-neutral-bg text-neutral',
   success: 'bg-success-bg text-success',
   brand: 'bg-g-50 text-g-700',
+  // Owner's "Super admin" tag only (CLAUDE.md colour rules).
+  gold: 'bg-gold-bg text-gold',
 }
 </script>
 

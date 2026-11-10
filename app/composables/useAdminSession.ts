@@ -7,14 +7,22 @@ export interface AdminUser {
 
 // TODO: connect API. Sample accounts until the auth API exists; any password works.
 const SAMPLE_ACCOUNTS: Record<string, Omit<AdminUser, 'username'>> = {
+  'james.oyewale': { firstName: 'James', mustSetPassword: false },
   'kevin.otieno': { firstName: 'Kevin', mustSetPassword: true },
 }
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
-/** The signed-in admin. Shared across the app with useState (SSR-safe). */
+/**
+ * The signed-in admin, kept in a cookie so a refresh keeps you logged in (SSR-safe).
+ * TODO: connect API. The real session will be an httpOnly cookie set by the server.
+ */
 export function useAdminSession() {
-  const user = useState<AdminUser | null>('admin-user', () => null)
+  const user = useCookie<AdminUser | null>('koko-admin-session', {
+    default: () => null,
+    sameSite: 'lax',
+    maxAge: 60 * 60 * 12,
+  })
 
   /** Returns the user, or null when the username or password is wrong. */
   async function logIn(username: string, password: string): Promise<AdminUser | null> {

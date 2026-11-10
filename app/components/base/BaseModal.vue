@@ -3,19 +3,27 @@
  * Modal built on the native <dialog>: focus is trapped and the rest of the page is inert.
  * Phones: bottom sheet that rises up. From `sm`: centred modal (560 wide, rounded-modal, padding 32)
  * that fades and scales in. Same timing as BaseDrawer.
+ * `#icon` shows a centred icon above the title. `dismissible: false` keeps it open on Esc and
+ * overlay clicks (e.g. a one-time password the admin must copy first): close it from the footer.
  */
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title: string
     description?: string
+    hideClose?: boolean
+    dismissible?: boolean
   }>(),
-  { description: '' },
+  { description: '', hideClose: false, dismissible: true },
 )
 
 const open = defineModel<boolean>('open', { default: false })
 const dialog = ref<HTMLDialogElement | null>(null)
 const titleId = useId()
-const { visible, onCancel } = useDialogTransition(dialog, open)
+const { visible } = useDialogTransition(dialog, open)
+
+function requestClose() {
+  if (props.dismissible) open.value = false
+}
 </script>
 
 <template>
@@ -23,14 +31,14 @@ const { visible, onCancel } = useDialogTransition(dialog, open)
     ref="dialog"
     :aria-labelledby="titleId"
     class="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-hidden bg-transparent p-0 text-ink backdrop:bg-transparent"
-    @cancel="onCancel"
+    @cancel.prevent="requestClose"
     @close="open = false"
   >
     <div
       class="absolute inset-0 bg-overlay transition-opacity ease-out"
       :class="visible ? 'opacity-100 duration-500' : 'opacity-0 duration-300'"
       aria-hidden="true"
-      @click="open = false"
+      @click="requestClose"
     />
 
     <div class="pointer-events-none absolute inset-0 flex items-end justify-center sm:items-center sm:p-6">
@@ -42,6 +50,12 @@ const { visible, onCancel } = useDialogTransition(dialog, open)
       >
         <header class="flex items-start gap-4 px-5 pb-1 pt-6 sm:px-8 sm:pt-8">
           <div class="min-w-0 flex-1">
+            <div
+              v-if="$slots.icon"
+              class="mb-3 flex justify-center"
+            >
+              <slot name="icon" />
+            </div>
             <h2
               :id="titleId"
               class="text-[22px] font-extrabold leading-[1.2] tracking-[-0.03em] text-ink sm:text-h2 sm:leading-[1.2]"
@@ -56,6 +70,7 @@ const { visible, onCancel } = useDialogTransition(dialog, open)
             </p>
           </div>
           <BaseButton
+            v-if="!hideClose"
             variant="secondary"
             size="icon"
             aria-label="Close"

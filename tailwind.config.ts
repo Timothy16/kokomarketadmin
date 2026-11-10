@@ -45,8 +45,8 @@ export default <Partial<Config>>{
 
         // Status: always use text + bg as a pair
         success: { DEFAULT: '#0E8A55', bg: '#E3F6EC' },
-        warning: { DEFAULT: '#B87A0A', bg: '#FFF6E8', solid: '#F5A623' },
-        danger:  { DEFAULT: '#B4262B', bg: '#FDECEC', solid: '#E5484D' },
+        warning: { DEFAULT: '#B87A0A', bg: '#FFF6E8', solid: '#F5A623', line: '#FBE2BC' }, // line: amber note border
+        danger:  { DEFAULT: '#B4262B', bg: '#FDECEC', solid: '#E5484D', line: '#F7C2C4' }, // line: light destructive button border
         info:    { DEFAULT: '#2F6FE4', bg: '#EAF1FD' },
         neutral: { DEFAULT: '#5E6E67', bg: '#F1F5F3' },
         duplicate: { DEFAULT: '#6B4BC4', bg: '#F3E8FD' },

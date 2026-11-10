@@ -1,0 +1,26 @@
+<script setup lang="ts">
+withDefaults(defineProps<{ size?: number | string }>(), { size: 16 })
+</script>
+
+<template>
+  <svg
+    :width="size"
+    :height="size"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.9"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <rect
+      x="8.5"
+      y="8.5"
+      width="11"
+      height="11"
+      rx="2.5"
+    /><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" />
+  </svg>
+</template>

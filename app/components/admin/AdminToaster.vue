@@ -1,0 +1,36 @@
+<script setup lang="ts">
+const { toasts, dismiss } = useToast()
+</script>
+
+<!-- Always in the page so screen readers hear new messages (polite live region). -->
+<template>
+  <div
+    class="pointer-events-none fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2"
+    role="status"
+    aria-live="polite"
+  >
+    <TransitionGroup
+      enter-from-class="translate-y-4 opacity-0"
+      enter-active-class="transition duration-500 ease-out-expo"
+      leave-to-class="opacity-0"
+      leave-active-class="transition duration-200"
+    >
+      <p
+        v-for="toast in toasts"
+        :key="toast.id"
+        class="pointer-events-auto flex max-w-[480px] items-center gap-2.5 rounded-input bg-g-900 py-3 pl-4 pr-2 text-sm font-medium leading-[1.4] text-white shadow-drawer"
+      >
+        <IconCheckCircleSolid class="shrink-0 text-g-300" />
+        <span class="flex-1">{{ toast.message }}</span>
+        <button
+          type="button"
+          class="grid size-7 shrink-0 place-items-center rounded-full text-nav-text hover:bg-g-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-300"
+          aria-label="Dismiss"
+          @click="dismiss(toast.id)"
+        >
+          <IconX :size="14" />
+        </button>
+      </p>
+    </TransitionGroup>
+  </div>
+</template>

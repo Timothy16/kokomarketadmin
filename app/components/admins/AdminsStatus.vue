@@ -1,0 +1,25 @@
+<script setup lang="ts">
+import type { AdminStatus } from '~/composables/useAdmins'
+
+defineProps<{ status: AdminStatus }>()
+
+const STATUS = {
+  active: { label: 'Active', dot: 'bg-success', text: 'text-ink' },
+  invited: { label: 'Hasn\'t logged in', dot: 'bg-warning-solid', text: 'text-ink' },
+  deactivated: { label: 'Deactivated', dot: 'bg-faint', text: 'text-soft' },
+} as const
+</script>
+
+<template>
+  <span
+    class="inline-flex items-center gap-2 whitespace-nowrap text-sm font-semibold leading-[normal]"
+    :class="STATUS[status].text"
+  >
+    <span
+      class="size-2 shrink-0 rounded-full"
+      :class="STATUS[status].dot"
+      aria-hidden="true"
+    />
+    {{ STATUS[status].label }}
+  </span>
+</template>

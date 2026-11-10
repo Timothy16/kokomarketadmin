@@ -12,12 +12,15 @@ const props = withDefaults(
     hint?: string
     /** Shows a grey "Optional" tag next to the label. */
     optional?: boolean
+    /** 48 high instead of 54, for dense admin forms. */
+    compact?: boolean
   }>(),
   {
     type: 'text',
     error: '',
     hint: '',
     optional: false,
+    compact: false,
   },
 )
 
@@ -62,8 +65,8 @@ defineExpose({ focus: () => input.value?.focus() })
         :type="type"
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="describedBy"
-        class="block h-[54px] w-full rounded-input border bg-surface px-[14px] text-base leading-[normal] text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-placeholder focus:border-[1.5px] focus:px-[13.5px] sm:text-[15.5px]"
-        :class="[stateClass, { 'pr-[42px] focus:pr-[41.5px]': slots.trailing }]"
+        class="block w-full rounded-input border bg-surface px-[14px] text-base leading-[normal] text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-placeholder focus:border-[1.5px] focus:px-[13.5px] sm:text-[15.5px]"
+        :class="[stateClass, compact ? 'h-12' : 'h-[54px]', { 'pr-[42px] focus:pr-[41.5px]': slots.trailing }]"
         v-bind="$attrs"
       >
       <div
