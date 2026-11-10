@@ -129,7 +129,7 @@ function sampleAdmins(): Admin[] {
     { ...base, id: 'a3', firstName: 'Faith', lastName: 'Wanjiru', username: 'faith.wanjiru', email: 'faith.wanjiru@kokosend.com', role: 'team-admin', modules: ['payouts'], status: 'active', lastActive: nairobiTime(8, 40), tone: 'purple' },
     { ...base, id: 'a4', firstName: 'Brian', lastName: 'Mutua', username: 'brian.mutua', email: 'brian.mutua@kokosend.com', role: 'team-admin', modules: ['payments', 'problem-cases'], status: 'active', lastActive: nairobiTime(16, 5, 1), tone: 'blue' },
     { ...base, id: 'a5', firstName: 'Achieng', lastName: 'Odhiambo', username: 'achieng.odhiambo', email: 'achieng.odhiambo@kokosend.com', role: 'team-admin', modules: ['customer-support', 'problem-cases'], status: 'active', lastActive: nairobiTime(9, 30), tone: 'red' },
-    { ...base, id: 'a6', firstName: 'Kevin', lastName: 'Otieno', username: 'kevin.otieno', email: 'kevin.otieno@kokosend.com', role: 'team-admin', modules: ['live-orders'], status: 'invited', lastActive: null, tone: 'green' },
+    { ...base, id: 'a6', firstName: 'Kevin', lastName: 'Otieno', username: 'kevin.otieno', email: 'kevin.otieno@kokosend.com', role: 'team-admin', modules: ['live-orders'], status: 'invited', lastActive: null, avatar: '/images/demo/avatar-kevin-otieno.jpg', tone: 'green' },
     { ...base, id: 'a7', firstName: 'Peter', lastName: 'Kamau', username: 'peter.kamau', email: 'peter.kamau@kokosend.com', role: 'team-admin', modules: ['live-orders', 'vendors'], status: 'deactivated', lastActive: new Date(`${year}-10-12T11:20:00+03:00`).toISOString(), tone: 'purple' },
   ]
 }
@@ -212,4 +212,10 @@ export function formatLastActive(iso: string | null, now = new Date()) {
   }
   if (day(date) === day(yesterday)) return 'Yesterday'
   return date.toLocaleDateString('en-GB', { timeZone: NAIROBI_TIME_ZONE, day: 'numeric', month: 'short' })
+}
+
+/** Find an admin by username, e.g. "Asked by Brian Mutua". */
+export function useAdminLookup() {
+  const { admins } = useAdmins()
+  return { byUsername: (username: string) => admins.value.find(admin => admin.username === username) }
 }
