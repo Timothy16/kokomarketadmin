@@ -143,6 +143,8 @@ the amber "Coming soon" tag (`BaseTag tone="warning"`). Use the owner's wording 
   landmark, map pin, phone, logo and cover, its own menu, hours and payout account).
 - Business review: `in-review` → `approved` / `not-approved` / `needs-action` (documents to replace) /
   `suspended`. New shops after approval are reviewed too, then go **Live** when the vendor presses Go live.
+- Admin approval of a store (owner's decision, Nov 2026): the 4 required documents must each be marked
+  "Looks good" before "Approve store" turns on; the business permit stays optional.
 - Documents (all optional at sign-up): Kenya: business registration, KRA PIN, owner ID, food handler
   certificate. Nigeria: CAC, TIN, owner ID, food handler certificate.
 - Payouts per shop: KES to M-Pesa or a Kenyan bank, or NGN to a Nigerian bank (no USD); timing

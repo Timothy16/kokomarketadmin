@@ -17,7 +17,7 @@ const { periods } = useOverview()
       <span class="text-[15px] leading-[normal] text-soft">Nairobi time</span>
     </div>
 
-    <div class="mt-4 overflow-x-auto rounded-card border border-line">
+    <div class="relative mt-4 overflow-x-auto rounded-card border border-line">
       <table class="w-full min-w-[520px] text-left">
         <caption class="sr-only">
           Orders and money by period

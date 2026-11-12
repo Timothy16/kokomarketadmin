@@ -49,7 +49,7 @@ const GROUPS: { label?: string, items: NavDefinition[] }[] = [
 ]
 
 /** Pages that are built; every other sidebar link opens a "Coming soon" placeholder. */
-const BUILT = ['/', '/live-orders', '/approvals', '/admins', '/activity-log']
+const BUILT = ['/', '/live-orders', '/approvals', '/admins', '/activity-log', '/shops']
 
 /** Placeholder pages by path segment: "riders" → "Riders & logistics". */
 export const PLACEHOLDER_SECTIONS: Record<string, string> = Object.fromEntries(

@@ -19,7 +19,7 @@ const SIZES = { sm: 'h-[18px] px-1.5 text-[10.5px]', md: 'h-[22px] px-[9px] text
 
 <template>
   <span
-    class="inline-flex shrink-0 items-center gap-1 rounded-badge font-bold leading-none"
+    class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-badge font-bold leading-none"
     :class="[toneClass[tone], SIZES[size]]"
   ><slot /></span>
 </template>
