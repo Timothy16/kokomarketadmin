@@ -27,12 +27,12 @@ export interface AdminModule {
 }
 
 export const ADMIN_MODULES: readonly AdminModule[] = [
-  { id: 'live-orders', label: 'Live orders', shortName: 'live orders', description: 'Watch every order, chase vendors, step in', managersOnly: false },
+  { id: 'live-orders', label: 'Live orders', shortName: 'live orders', description: 'Watch every order, chase shops, step in', managersOnly: false },
   { id: 'customer-support', label: 'Customer support', shortName: 'customer support', description: 'Look up customers, calls and requests', managersOnly: false },
   { id: 'problem-cases', label: 'Problem cases', shortName: 'problem cases', description: 'Customer reports and decisions', managersOnly: false },
   { id: 'payments', label: 'Payments & reports', shortName: 'payments', description: 'All payments, errors, refunds, exports', managersOnly: false },
-  { id: 'payouts', label: 'Payouts & earnings', shortName: 'payouts', description: 'Vendor balances and payout runs', managersOnly: false },
-  { id: 'vendors', label: 'Vendors', shortName: 'vendors', description: 'Applications, documents, stores, menus', managersOnly: false },
+  { id: 'payouts', label: 'Payouts & earnings', shortName: 'payouts', description: 'Shop balances and payout runs', managersOnly: false },
+  { id: 'vendors', label: 'Shops', shortName: 'shops', description: 'Applications, documents, stores, menus', managersOnly: false },
   { id: 'marketplace-settings', label: 'Marketplace settings', shortName: 'marketplace settings', description: 'Super admin and Operations Managers only', managersOnly: true },
   { id: 'admin-management', label: 'Admin management', shortName: 'admin management', description: 'Super admin and Operations Managers only', managersOnly: true },
 ]

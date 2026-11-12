@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** "Today ▾", "All vendors ▾" … Display only for now. TODO: open a menu once the API exists. */
+/** "Today ▾", "All Shops ▾" … Display only for now. TODO: open a menu once the API exists. */
 defineProps<{ label: string }>()
 </script>
 

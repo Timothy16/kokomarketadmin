@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import type { LiveOrder, OrderAction } from '~/composables/useLiveOrders'
+import type { LiveOrder, OrdersTab } from '~/composables/useLiveOrders'
 
 /** One order on phones and tablets (the tables show from xl). */
-defineProps<{ order: LiveOrder, actions: OrderAction[], board?: boolean }>()
+defineProps<{ order: LiveOrder, tab: OrdersTab }>()
+defineEmits<{ callShop: [] }>()
 </script>
 
 <template>
@@ -16,7 +17,7 @@ defineProps<{ order: LiveOrder, actions: OrderAction[], board?: boolean }>()
           {{ order.id }}
         </p>
         <p
-          v-if="board && order.orderNote"
+          v-if="order.orderNote"
           class="mt-0.5 text-table leading-[normal] text-faint"
         >
           {{ order.orderNote }}
@@ -27,38 +28,38 @@ defineProps<{ order: LiveOrder, actions: OrderAction[], board?: boolean }>()
     <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 text-[15px] leading-[normal]">
       <div class="min-w-0">
         <dt class="sr-only">
-          Vendor
+          Shop
         </dt>
-        <dd class="truncate font-semibold text-ink">
-          {{ order.vendor }}
+        <dd class="font-semibold text-ink">
+          {{ order.shop }}
         </dd>
         <dd
-          v-if="board && order.vendorNote"
-          class="mt-0.5 truncate text-table text-soft"
+          v-if="order.shopNote"
+          class="mt-0.5 text-table text-soft"
         >
-          {{ order.vendorNote }}
+          {{ order.shopNote }}
         </dd>
       </div>
       <div class="min-w-0">
         <dt class="sr-only">
           Customer
         </dt>
-        <dd class="truncate text-soft">
+        <dd class="text-soft">
           {{ order.customer }} · {{ order.area }}
         </dd>
       </div>
       <div>
         <dt class="sr-only">
-          Time in stage
+          {{ TIME_HEADINGS[tab] }}
         </dt>
         <dd>
           <OrdersTime
-            :text="board ? order.boardTime ?? order.time : order.time"
+            :text="timeText(order, tab)"
             :tone="order.timeTone"
           />
         </dd>
       </div>
-      <div v-if="board">
+      <div>
         <dt class="sr-only">
           Paid with
         </dt>
@@ -69,11 +70,12 @@ defineProps<{ order: LiveOrder, actions: OrderAction[], board?: boolean }>()
     </dl>
     <div class="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
       <OrdersAction
-        v-for="action in actions"
+        v-for="action in orderActions(order)"
         :key="action.kind"
         :kind="action.kind"
         :primary="action.primary"
         :order="order.id"
+        @call-shop="$emit('callShop')"
       />
     </div>
   </li>

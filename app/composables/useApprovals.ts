@@ -22,7 +22,7 @@ export interface ApprovalRequest {
 export const APPROVAL_RULES = [
   { action: 'Refund over KSh 10,000', module: 'Payments' },
   { action: 'Releasing a payout run', module: 'Payouts' },
-  { action: 'Suspending a vendor', module: 'Vendors' },
+  { action: 'Suspending a shop', module: 'Shops' },
   { action: 'Changing fees or the 5%', module: 'Settings' },
   { action: 'Removing an admin', module: 'Admins' },
 ] as const
@@ -34,7 +34,7 @@ function sampleRequests(): ApprovalRequest[] {
       kind: 'refund',
       label: 'Refund · Problem case KC-1051',
       title: 'Full refund to customer · order KM-20512',
-      description: 'Wrong order delivered. Vendor agrees. Paid with card (NGN).',
+      description: 'Wrong order delivered. Shop agrees. Paid with card (NGN).',
       amount: 12_400,
       askedBy: 'brian.mutua',
       askedAt: minutesAgo(12),
@@ -44,8 +44,8 @@ function sampleRequests(): ApprovalRequest[] {
       id: 'r2',
       kind: 'payout',
       label: 'Payout run',
-      title: 'Today\'s 6 PM payout · 11 vendors',
-      description: 'All orders confirmed. 1 vendor has a failed bank payout from yesterday.',
+      title: 'Today\'s 6 PM payout · 11 shops',
+      description: 'All orders confirmed. 1 shop has a failed bank payout from yesterday.',
       amount: 214_600,
       askedBy: 'faith.wanjiru',
       askedAt: minutesAgo(30),
@@ -54,7 +54,7 @@ function sampleRequests(): ApprovalRequest[] {
     {
       id: 'r3',
       kind: 'suspend',
-      label: 'Suspend vendor',
+      label: 'Suspend shop',
       title: 'Suspend Suya Spot Lavington',
       description: '3 missed orders today and no answer on WhatsApp or phone.',
       amount: null,
@@ -67,7 +67,7 @@ function sampleRequests(): ApprovalRequest[] {
       kind: 'fee',
       label: 'Change a fee',
       title: 'Delivery fee cap for Westlands',
-      description: 'Raise the max delivery fee vendors can set from KSh 400 to KSh 500.',
+      description: 'Raise the max delivery fee shops can set from KSh 400 to KSh 500.',
       amount: 500,
       askedBy: 'achieng.odhiambo',
       askedAt: minutesAgo(24 * 60),
@@ -78,7 +78,7 @@ function sampleRequests(): ApprovalRequest[] {
       id: 'r0',
       kind: 'payout',
       label: 'Payout run',
-      title: 'This morning\'s payout · 9 vendors',
+      title: 'This morning\'s payout · 9 shops',
       description: 'All orders confirmed.',
       amount: 198_300,
       askedBy: 'faith.wanjiru',
@@ -92,14 +92,14 @@ function sampleRequests(): ApprovalRequest[] {
       kind: 'refund',
       label: 'Refund · Problem case KC-1047',
       title: 'Full refund to customer · order KM-20431',
-      description: 'Customer says the food was cold. Vendor disagrees and has photos.',
+      description: 'Customer says the food was cold. Shop disagrees and has photos.',
       amount: 15_800,
       askedBy: 'brian.mutua',
       askedAt: minutesAgo(5 * 60),
       status: 'rejected',
       decidedBy: 'james.oyewale',
       decidedAt: minutesAgo(4 * 60),
-      reason: 'Vendor photos show the order was fine. Offer a KSh 500 voucher instead.',
+      reason: 'Shop photos show the order was fine. Offer a KSh 500 voucher instead.',
     },
   ]
 }
@@ -127,7 +127,17 @@ export function useApprovals() {
       : request))
   }
 
-  return { requests, waiting, done, decide }
+  /** A big action someone asked for (e.g. a refund over KSh 10,000 from Cancel order). */
+  async function addRequest(request: Omit<ApprovalRequest, 'id' | 'askedBy' | 'askedAt' | 'status'>) {
+    // TODO: connect API, e.g. $fetch('/api/admin/approvals', { method: 'POST', body: request })
+    await wait(500)
+    requests.value = [
+      { ...request, id: `r${Date.now()}`, askedBy: me.value.username, askedAt: new Date().toISOString(), status: 'waiting' },
+      ...requests.value,
+    ]
+  }
+
+  return { requests, waiting, done, decide, addRequest }
 }
 
 /** Approvals page: Waiting/Done tab and the approve / reject dialog. */

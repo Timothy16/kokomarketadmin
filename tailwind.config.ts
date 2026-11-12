@@ -52,6 +52,9 @@ export default <Partial<Config>>{
         duplicate: { DEFAULT: '#6B4BC4', bg: '#F3E8FD' },
         gold:    { DEFAULT: '#7A5507', bg: '#FFF1C2' }, // Super admin tag only
 
+        // Charts: resting bars and the pickup share (current hour / delivery use g-500 / primary)
+        chart: { bar: '#BFE9D0', pickup: '#C9B6F2' },
+
         // Table row tints / countdown
         'row-problem': '#FFF8F8',
         'row-highlight': '#FFFBF3',

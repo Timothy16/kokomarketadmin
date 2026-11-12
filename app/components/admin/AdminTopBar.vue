@@ -6,6 +6,14 @@ const title = useAdminTitle()
 const route = useRoute()
 const breadcrumb = computed(() => route.meta.adminBreadcrumb)
 const showSearch = computed(() => route.meta.adminSearch !== false)
+const titleTag = computed(() => route.meta.adminTitleTag?.())
+
+// TODO: connect API. Overview periods are display-only: Today stays selected.
+const PERIODS = [
+  { value: 'today' as const, label: 'Today' },
+  { value: 'week' as const, label: 'This week' },
+  { value: 'month' as const, label: 'This month' },
+]
 
 // TODO: global search and notifications are not designed yet; both are display-only.
 const query = ref('')
@@ -41,9 +49,25 @@ const query = ref('')
       <h1 class="truncate text-[20px] font-extrabold leading-[normal] tracking-[-0.03em] text-ink lg:text-page-title lg:leading-[normal]">
         {{ title }}
       </h1>
+      <BaseTag
+        v-if="titleTag"
+        :tone="titleTag.tone"
+        size="lg"
+        class="hidden sm:inline-flex"
+      >
+        {{ titleTag.label }}
+      </BaseTag>
     </div>
 
     <div class="flex shrink-0 items-center gap-3">
+      <BaseSegmented
+        v-if="route.meta.adminPeriods"
+        model-value="today"
+        :options="PERIODS"
+        label="Period"
+        variant="soft"
+        class="hidden md:flex"
+      />
       <form
         v-if="showSearch"
         role="search"
@@ -60,7 +84,7 @@ const query = ref('')
           v-model="query"
           type="search"
           name="q"
-          placeholder="Search orders, vendors, customers"
+          placeholder="Search orders, Shops, customers"
           autocomplete="off"
           class="h-10 w-full rounded-input border border-line bg-surface pl-10 pr-3 text-sm leading-[normal] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-placeholder focus:border-g-500 focus:shadow-focus"
         >

@@ -3,6 +3,7 @@
  * Modal built on the native <dialog>: focus is trapped and the rest of the page is inert.
  * Phones: bottom sheet that rises up. From `sm`: centred modal (560 wide, rounded-modal, padding 32)
  * that fades and scales in. Same timing as BaseDrawer.
+ * `#header` replaces the whole header (gets `titleId` and `close`), e.g. a tinted alert header.
  * `#icon` shows a centred icon above the title. `dismissible: false` keeps it open on Esc and
  * overlay clicks (e.g. a one-time password the admin must copy first): close it from the footer.
  */
@@ -12,8 +13,10 @@ const props = withDefaults(
     description?: string
     hideClose?: boolean
     dismissible?: boolean
+    /** 600 wide instead of 560 (forms with option grids). */
+    wide?: boolean
   }>(),
-  { description: '', hideClose: false, dismissible: true },
+  { description: '', hideClose: false, dismissible: true, wide: false },
 )
 
 const open = defineModel<boolean>('open', { default: false })
@@ -43,12 +46,21 @@ function requestClose() {
 
     <div class="pointer-events-none absolute inset-0 flex items-end justify-center sm:items-center sm:p-6">
       <div
-        class="pointer-events-auto flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-modal bg-surface transition-[transform,opacity] will-change-transform sm:max-w-[560px] sm:rounded-modal"
-        :class="visible
+        class="pointer-events-auto flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-modal bg-surface transition-[transform,opacity] will-change-transform sm:rounded-modal"
+        :class="[wide ? 'sm:max-w-[600px]' : 'sm:max-w-[560px]', visible
           ? 'translate-y-0 opacity-100 duration-700 ease-out-expo sm:scale-100'
-          : 'translate-y-full duration-300 ease-in sm:translate-y-4 sm:scale-[0.97] sm:opacity-0'"
+          : 'translate-y-full duration-300 ease-in sm:translate-y-4 sm:scale-[0.97] sm:opacity-0']"
       >
-        <header class="flex items-start gap-4 px-5 pb-1 pt-6 sm:px-8 sm:pt-8">
+        <slot
+          v-if="$slots.header"
+          name="header"
+          :title-id="titleId"
+          :close="requestClose"
+        />
+        <header
+          v-else
+          class="flex items-start gap-4 px-5 pb-1 pt-6 sm:px-8 sm:pt-8"
+        >
           <div class="min-w-0 flex-1">
             <div
               v-if="$slots.icon"

@@ -34,7 +34,7 @@ const GROUPS: { label?: string, items: NavDefinition[] }[] = [
       { label: 'Problem cases', to: '/problem-cases', icon: 'problem-cases', access: 'problem-cases' },
       { label: 'Payments & reports', to: '/payments', icon: 'payments', access: 'payments' },
       { label: 'Payouts & earnings', to: '/payouts', icon: 'payouts', access: 'payouts' },
-      { label: 'Vendors', to: '/vendors', icon: 'vendors', access: 'vendors' },
+      { label: 'Shops', to: '/shops', icon: 'vendors', access: 'vendors' },
       { label: 'Marketplace settings', to: '/marketplace-settings', icon: 'marketplace-settings', access: 'marketplace-settings' },
     ],
   },

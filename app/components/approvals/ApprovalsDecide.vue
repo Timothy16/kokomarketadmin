@@ -37,7 +37,7 @@ const amount = computed(() => (props.request?.amount != null ? ` · ${formatKsh(
         maxlength="300"
         aria-describedby="reject-reason-hint"
         class="block w-full resize-none rounded-input border border-field bg-surface px-[14px] py-3 text-base leading-[1.45] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-placeholder focus:border-g-500 focus:shadow-focus sm:text-[15.5px]"
-        placeholder="e.g. Vendor photos show the order was fine."
+        placeholder="e.g. Shop photos show the order was fine."
       />
       <p
         id="reject-reason-hint"

@@ -153,7 +153,7 @@ async function onSubmit() {
         class="mt-4"
       >
         Team admins can ask for big actions, but they need approval: refunds over {{ formatKsh(10_000) }},
-        releasing a payout run, suspending a vendor and changing fees.
+        releasing a payout run, suspending a shop and changing fees.
       </AdminsNote>
 
       <div class="mt-5 flex gap-3 sm:justify-end">

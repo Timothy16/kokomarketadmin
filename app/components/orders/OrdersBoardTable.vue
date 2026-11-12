@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import type { LiveOrder } from '~/composables/useLiveOrders'
+import type { LiveOrder, OrdersTab } from '~/composables/useLiveOrders'
 
-/** Operations view rows (xl). `head` = show column headings (the "Needs attention" box has none). */
-withDefaults(defineProps<{ orders: readonly LiveOrder[], caption: string, head?: boolean }>(), { head: false })
+/** Live orders rows (xl). `head` = show column headings (the "Needs attention" box has none). */
+withDefaults(defineProps<{ orders: readonly LiveOrder[], tab: OrdersTab, caption: string, head?: boolean }>(), { head: false })
+defineEmits<{ callShop: [order: LiveOrder] }>()
 </script>
 
 <template>
@@ -34,7 +35,7 @@ withDefaults(defineProps<{ orders: readonly LiveOrder[], caption: string, head?:
           scope="col"
           class="font-bold"
         >
-          Vendor
+          Shop
         </th>
         <th
           scope="col"
@@ -52,7 +53,7 @@ withDefaults(defineProps<{ orders: readonly LiveOrder[], caption: string, head?:
           scope="col"
           class="font-bold"
         >
-          Time in stage
+          {{ TIME_HEADINGS[tab] }}
         </th>
         <th
           scope="col"
@@ -84,13 +85,13 @@ withDefaults(defineProps<{ orders: readonly LiveOrder[], caption: string, head?:
         </td>
         <td class="py-2.5 pr-3 leading-[normal]">
           <p class="text-[15px] font-semibold text-ink">
-            {{ order.vendor }}
+            {{ order.shop }}
           </p>
           <p
-            v-if="order.vendorNote"
+            v-if="order.shopNote"
             class="mt-1 truncate text-table text-soft"
           >
-            {{ order.vendorNote }}
+            {{ order.shopNote }}
           </p>
         </td>
         <td class="py-2.5 pr-3 leading-[normal]">
@@ -106,7 +107,7 @@ withDefaults(defineProps<{ orders: readonly LiveOrder[], caption: string, head?:
         </td>
         <td class="py-2.5 pr-3">
           <OrdersTime
-            :text="order.boardTime ?? order.time"
+            :text="timeText(order, tab)"
             :tone="order.timeTone"
           />
         </td>
@@ -116,11 +117,12 @@ withDefaults(defineProps<{ orders: readonly LiveOrder[], caption: string, head?:
         <td class="py-2.5 pr-[21px]">
           <div class="flex flex-wrap justify-end gap-1.5">
             <OrdersAction
-              v-for="action in boardActions(order)"
+              v-for="action in orderActions(order)"
               :key="action.kind"
               :kind="action.kind"
               :primary="action.primary"
               :order="order.id"
+              @call-shop="$emit('callShop', order)"
             />
           </div>
         </td>

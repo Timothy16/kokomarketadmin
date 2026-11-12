@@ -133,6 +133,7 @@ the fontSize tokens. `text-overline` must also get `uppercase`.
   row, drawers full screen, sticky action bars at the bottom with safe-area padding.
 
 ## Copy
+Admin copy says **Shop / Shops**, never "vendor" (owner's decision, Nov 2026; code names like `vendors` stay).
 Money as "KSh 2,400" (`formatKsh`). Times in Nairobi time (`Africa/Nairobi`). Mark unbuilt features with
 the amber "Coming soon" tag (`BaseTag tone="warning"`). Use the owner's wording from the screenshots exactly.
 

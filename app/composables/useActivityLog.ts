@@ -24,7 +24,7 @@ const SAMPLE: LogEntry[] = [
   { id: 'l4', time: '9:22 AM', admin: 'kevin.otieno', module: 'Live orders', did: [t('Called '), s('Kitchenette Nairobi'), t(' about KM-20492 (not accepted)')], device: 'Chrome · Nairobi' },
   { id: 'l5', time: '9:12 AM', admin: 'martin.koko', module: 'Approvals', did: [t('Approved payout run '), s('KSh 198,300')], device: 'Safari · Nairobi' },
   { id: 'l6', time: '9:05 AM', admin: 'faith.wanjiru', module: 'Payouts', did: [t('Retried failed payout '), s('KP-1187'), t(' to Equity Bank')], device: 'Chrome · Nairobi' },
-  { id: 'l7', time: '8:58 AM', admin: 'james.oyewale', module: 'Vendors', did: [t('Approved vendor '), s('Eko Market Kilimani')], device: 'Chrome · Lagos' },
+  { id: 'l7', time: '8:58 AM', admin: 'james.oyewale', module: 'Shops', did: [t('Approved shop '), s('Eko Market Kilimani')], device: 'Chrome · Lagos' },
   { id: 'l8', time: '8:40 AM', admin: 'faith.wanjiru', module: 'Admin', did: [t('Logged in')], device: 'Chrome · Nairobi' },
   { id: 'l9', time: '8:31 AM', admin: 'james.oyewale', module: 'Marketplace settings', did: [t('Set '), s('Liquor & Beverages'), t(' to Coming soon')], device: 'Chrome · Lagos' },
 ]
