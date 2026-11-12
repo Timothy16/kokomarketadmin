@@ -4,9 +4,10 @@ const menuOpen = ref(false)
 
 <!-- Signed-in admin app: dark sidebar (desktop) or slide-in menu (phones, tablets), top bar, bg-app content. -->
 <template>
-  <div class="min-h-dvh bg-app lg:flex">
+  <div class="min-h-dvh bg-app">
+    <!-- Fixed to the viewport on desktop: only the content area scrolls. -->
     <AdminSidebar class="hidden lg:block" />
-    <div class="flex min-w-0 flex-1 flex-col">
+    <div class="flex min-h-dvh min-w-0 flex-col lg:pl-sidebar-admin">
       <AdminTopBar
         :menu-open="menuOpen"
         @open-menu="menuOpen = true"

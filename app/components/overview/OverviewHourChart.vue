@@ -117,29 +117,32 @@ const tip = computed(() => {
       </div>
     </div>
 
-    <table class="sr-only">
-      <caption>Orders by hour today</caption>
-      <thead>
-        <tr>
-          <th scope="col">
-            Hour
-          </th>
-          <th scope="col">
-            Orders
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="(value, index) in values"
-          :key="index"
-        >
-          <th scope="row">
-            {{ hourLabel(index) }}{{ index === nowHour ? ' (now)' : '' }}
-          </th>
-          <td>{{ value }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- sr-only on the wrapper: a <table> itself ignores the 1px size and would stretch the page. -->
+    <div class="sr-only">
+      <table>
+        <caption>Orders by hour today</caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              Hour
+            </th>
+            <th scope="col">
+              Orders
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="(value, index) in values"
+            :key="index"
+          >
+            <th scope="row">
+              {{ hourLabel(index) }}{{ index === nowHour ? ' (now)' : '' }}
+            </th>
+            <td>{{ value }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 </template>
