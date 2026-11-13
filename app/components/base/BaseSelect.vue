@@ -48,7 +48,13 @@ const slots = useSlots()
           :value="option"
           class="text-ink"
         >
-          {{ option }}
+          <!-- #option: custom text, e.g. "12 km by road" for the value "12" -->
+          <slot
+            name="option"
+            :option="option"
+          >
+            {{ option }}
+          </slot>
         </option>
       </select>
       <span

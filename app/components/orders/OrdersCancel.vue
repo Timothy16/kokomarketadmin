@@ -20,7 +20,9 @@ const REASONS = [
 ] as const
 type Reason = typeof REASONS[number]['value']
 
-const APPROVAL_LIMIT = 10_000
+// The limit is set in Marketplace settings › Rules ("Refunds that need approval").
+const { rules } = useMarketSettings()
+const APPROVAL_LIMIT = computed(() => rules.value.refundApprovalKsh)
 
 const reason = ref<Reason | ''>('')
 const error = ref('')
@@ -28,7 +30,7 @@ const pending = ref(false)
 
 const refund = computed(() => props.details.refund)
 const total = computed(() => refund.value.wallet + refund.value.points / 10)
-const needsApproval = computed(() => total.value > APPROVAL_LIMIT)
+const needsApproval = computed(() => total.value > APPROVAL_LIMIT.value)
 
 watch(open, (value) => {
   if (!value) return
