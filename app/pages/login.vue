@@ -8,12 +8,12 @@ useSeoMeta({
 
 const { values, errors, pending, onBlur, submit } = useLoginForm()
 
-const usernameField = ref<{ focus: () => void } | null>(null)
+const emailField = ref<{ focus: () => void } | null>(null)
 const passwordField = ref<{ focus: () => void } | null>(null)
 
 async function onSubmit() {
   const result = await submit()
-  if (result.firstInvalid === 'username') usernameField.value?.focus()
+  if (result.firstInvalid === 'email') emailField.value?.focus()
   else if (result.firstInvalid === 'password') passwordField.value?.focus()
 }
 </script>
@@ -43,19 +43,20 @@ async function onSubmit() {
         >
           <div class="flex flex-col gap-4">
             <BaseInput
-              id="login-username"
-              ref="usernameField"
-              v-model="values.username"
-              label="Username"
-              name="username"
-              type="text"
+              id="login-email"
+              ref="emailField"
+              v-model="values.email"
+              label="Email"
+              name="email"
+              type="email"
+              inputmode="email"
               autocomplete="username"
               autocapitalize="off"
               autocorrect="off"
               spellcheck="false"
               required
-              :error="errors.username"
-              @blur="onBlur('username')"
+              :error="errors.email"
+              @blur="onBlur('email')"
             />
             <BasePasswordInput
               id="login-password"

@@ -75,6 +75,18 @@ export interface NewAdmin {
   modules: ModuleId[]
 }
 
+/** API role keys ("super_admin") to the app's roles. Anything else is a Team admin. */
+const ROLE_FROM_API: Record<string, AdminRole> = { super_admin: 'super-admin', operations_manager: 'operations-manager' }
+/** API module keys to the app's modules. */
+const MODULE_FROM_API: Record<string, ModuleId> = {
+  orders: 'live-orders',
+  support: 'customer-support',
+  problem_cases: 'problem-cases',
+  payments: 'payments',
+  payouts: 'payouts',
+  vendors: 'vendors',
+}
+
 export const fullName = (admin: Pick<Admin, 'firstName' | 'lastName'>) => `${admin.firstName} ${admin.lastName}`
 export const isManager = (role: AdminRole) => role !== 'team-admin'
 
@@ -146,8 +158,26 @@ export function useAdmins() {
   const admins = useState<Admin[]>('admins', sampleAdmins)
   const { user } = useAdminSession()
 
-  /** The signed-in admin (James in the sample). */
-  const me = computed(() => admins.value.find(admin => admin.username === user.value?.username) ?? admins.value[1]!)
+  /** The signed-in admin, from GET /admin/me. */
+  const me = computed<Admin>(() => {
+    const signedIn = user.value
+    // Only before log in (the middleware keeps signed-out admins on /login).
+    if (!signedIn) return admins.value[1]!
+    return {
+      id: signedIn.id,
+      firstName: signedIn.firstName,
+      lastName: signedIn.lastName,
+      username: signedIn.email.split('@')[0]!,
+      email: signedIn.email,
+      phone: signedIn.phone ?? '',
+      country: 'Kenya',
+      role: ROLE_FROM_API[signedIn.roleKey] ?? 'team-admin',
+      modules: signedIn.moduleKeys.map(key => MODULE_FROM_API[key]).filter((id): id is ModuleId => !!id),
+      status: 'active',
+      lastActive: new Date().toISOString(),
+      tone: 'green',
+    }
+  })
 
   const byId = (id: string) => admins.value.find(admin => admin.id === id)
 

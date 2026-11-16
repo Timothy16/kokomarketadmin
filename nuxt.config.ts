@@ -1,6 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['@nuxtjs/tailwindcss', '@nuxt/fonts', '@nuxt/image', '@nuxt/eslint'],
+  modules: ['@nuxtjs/tailwindcss', '@nuxt/fonts', '@nuxt/image', '@nuxt/eslint', '@nuxtjs/supabase'],
 
   components: [
     // Icons are named Icon*.vue already, so skip the "Icons" path prefix.
@@ -25,6 +25,11 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
+  runtimeConfig: {
+    // Koko Market API. The browser reaches it through /api/v1 (server/routes/api/v1). Override with NUXT_API_BASE.
+    apiBase: 'https://kokomarket-api-dev.onrender.com',
+  },
+
   compatibilityDate: '2025-07-15',
 
   postcss: {
@@ -42,6 +47,13 @@ export default defineNuxtConfig({
 
   fonts: {
     families: [{ name: 'Geist', provider: 'google', weights: [400, 500, 600, 700, 800] }],
+  },
+
+  // Reads SUPABASE_URL and SUPABASE_KEY (publishable key) from .env.
+  supabase: {
+    // Our own middleware (auth.global.ts) guards pages, because it also needs the admin profile.
+    redirect: false,
+    types: false,
   },
 
   tailwindcss: {

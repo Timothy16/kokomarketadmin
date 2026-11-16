@@ -2,6 +2,18 @@
 /** Sidebar content: logo, grouped nav, signed-in admin. Used by the desktop sidebar and the phone menu. */
 const { groups, isActive } = useAdminNav()
 const { me } = useAdmins()
+const { logOut } = useAdminSession()
+const loggingOut = ref(false)
+
+async function onLogOut() {
+  loggingOut.value = true
+  try {
+    await logOut()
+  }
+  finally {
+    loggingOut.value = false
+  }
+}
 </script>
 
 <template>
@@ -66,7 +78,7 @@ const { me } = useAdmins()
           :tone="me.tone"
           size="sm"
         />
-        <div class="min-w-0">
+        <div class="min-w-0 flex-1">
           <p class="truncate text-[15px] font-semibold leading-[normal] text-white">
             {{ fullName(me) }}
           </p>
@@ -74,6 +86,16 @@ const { me } = useAdmins()
             {{ ROLE_LABELS[me.role] }}
           </p>
         </div>
+        <button
+          type="button"
+          class="grid size-[38px] shrink-0 place-items-center rounded-full text-muted-dark transition-colors hover:bg-g-700 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-300 disabled:opacity-60"
+          aria-label="Log out"
+          title="Log out"
+          :disabled="loggingOut"
+          @click="onLogOut"
+        >
+          <IconLogOut :size="18" />
+        </button>
       </div>
     </div>
   </div>
