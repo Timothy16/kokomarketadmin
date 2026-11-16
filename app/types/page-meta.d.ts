@@ -11,6 +11,8 @@ declare module '#app' {
     adminTitleTag?: () => { label: string, tone: 'danger' | 'warning' | 'info' | 'success' } | undefined
     /** Overview: Today / This week / This month tabs in the top bar (display only for now). */
     adminPeriods?: boolean
+    /** A page action in place of search and the bell, e.g. "Statement" on a shop's ledger (display only). */
+    adminAction?: { label: string }
   }
 }
 

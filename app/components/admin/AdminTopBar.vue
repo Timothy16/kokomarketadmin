@@ -5,7 +5,8 @@ defineEmits<{ openMenu: [] }>()
 const title = useAdminTitle()
 const route = useRoute()
 const breadcrumb = computed(() => route.meta.adminBreadcrumb)
-const showSearch = computed(() => route.meta.adminSearch !== false)
+const action = computed(() => route.meta.adminAction)
+const showSearch = computed(() => route.meta.adminSearch !== false && !action.value)
 const titleTag = computed(() => route.meta.adminTitleTag?.())
 
 // TODO: connect API. Overview periods are display-only: Today stays selected.
@@ -89,7 +90,18 @@ const query = ref('')
           class="h-10 w-full rounded-input border border-line bg-surface pl-10 pr-3 text-sm leading-[normal] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-placeholder focus:border-g-500 focus:shadow-focus"
         >
       </form>
+      <!-- TODO: connect API. Page actions (e.g. Statement) are display only for now. -->
       <button
+        v-if="action"
+        type="button"
+        class="flex size-10 items-center justify-center gap-2 rounded-input border-[1.5px] border-field bg-surface text-[15px] font-bold leading-[normal] text-g-700 transition-colors hover:bg-g-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500 sm:h-[46px] sm:w-auto sm:px-5"
+        :aria-label="action.label"
+      >
+        <IconDownload :size="18" />
+        <span class="hidden sm:inline">{{ action.label }}</span>
+      </button>
+      <button
+        v-else
         type="button"
         class="relative grid size-10 place-items-center rounded-full border border-line bg-surface text-ink hover:bg-g-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
         aria-label="Notifications, new"
