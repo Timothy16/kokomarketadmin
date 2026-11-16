@@ -25,23 +25,23 @@ const { payouts, shopById, allStats } = usePayouts()
     </div>
 
     <ul class="mt-4 grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
-      <PayoutsStat
+      <AdminStat
         label="Paid today"
         :value="formatKsh(allStats.paidToday)"
         :note="`${allStats.instantToday} instant payouts`"
       />
-      <PayoutsStat
+      <AdminStat
         label="Going out at 6 PM"
         :value="formatKsh(allStats.goingOut)"
         :note="`${allStats.dueShops} shops · waiting for approval`"
       />
-      <PayoutsStat
+      <AdminStat
         label="Not gone through"
         :value="formatKsh(allStats.notThrough)"
         :note="`${allStats.retrying} retrying`"
         tone="warning"
       />
-      <PayoutsStat
+      <AdminStat
         label="Paid this month"
         :value="formatKsh(allStats.paidMonth)"
         note="Since 1 Nov"

@@ -20,7 +20,7 @@ useSeoMeta({ title: () => (isDesigned.value ? shopById(LEDGER_SHOP).name : 'Shop
 <template>
   <div v-if="isDesigned">
     <ul class="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
-      <PayoutsStat
+      <AdminStat
         label="Owed now"
         :value="formatKsh(ledgerStats.owed)"
         note="In today's 6 PM run"
@@ -29,8 +29,8 @@ useSeoMeta({ title: () => (isDesigned.value ? shopById(LEDGER_SHOP).name : 'Shop
         <template #icon>
           <IconWallet :size="16" />
         </template>
-      </PayoutsStat>
-      <PayoutsStat
+      </AdminStat>
+      <AdminStat
         label="On hold"
         :value="formatKsh(ledgerStats.held)"
         :note="ledgerStats.heldNote"
@@ -39,13 +39,13 @@ useSeoMeta({ title: () => (isDesigned.value ? shopById(LEDGER_SHOP).name : 'Shop
         <template #icon>
           <IconLock :size="16" />
         </template>
-      </PayoutsStat>
-      <PayoutsStat
+      </AdminStat>
+      <AdminStat
         label="Paid this month"
         :value="formatKsh(ledgerStats.paidMonth)"
         :note="`${ledgerStats.payouts} payouts`"
       />
-      <PayoutsStat
+      <AdminStat
         label="Koko earned from them"
         :value="formatKsh(ledgerStats.kokoEarned)"
         note="5% on their prices"

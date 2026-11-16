@@ -25,23 +25,23 @@ const amount = (value: number) => (value ? formatKsh(value) : '—')
     </div>
 
     <ul class="mt-4 grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
-      <PayoutsStat
+      <AdminStat
         label="Owed to shops now"
         :value="formatKsh(balanceStats.owed)"
         :note="`${balanceStats.owedShops} shops`"
       />
-      <PayoutsStat
+      <AdminStat
         label="Held for complaints"
         :value="formatKsh(balanceStats.held)"
         :note="`${balanceStats.cases} cases`"
         tone="warning"
       />
-      <PayoutsStat
+      <AdminStat
         label="Paid this month"
         :value="formatKsh(balanceStats.paidMonth)"
         note="Since 1 Nov"
       />
-      <PayoutsStat
+      <AdminStat
         label="Koko earned this month"
         :value="formatKsh(balanceStats.kokoEarned)"
         note="Commission + delivery fees"

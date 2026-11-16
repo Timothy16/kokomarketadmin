@@ -3,7 +3,7 @@ import type { AvatarTone } from '~/composables/useAdmins'
 
 /** Round photo, or the first letter on a tinted circle until the photo exists. */
 const props = withDefaults(
-  defineProps<{ name: string, src?: string, tone?: AvatarTone, size?: 'xs' | 'row' | 'sm' | 'md' | 'lg' }>(),
+  defineProps<{ name: string, src?: string, tone?: AvatarTone, size?: 'xs' | 'row' | 'sm' | 'md' | 'lg' | 'xl' }>(),
   { src: '', tone: 'green', size: 'md' },
 )
 
@@ -17,8 +17,8 @@ const TONES: Record<AvatarTone, string> = {
   green: 'bg-success-bg text-success',
   amber: 'bg-warning-bg text-warning',
 }
-const SIZES = { xs: 'size-[22px] text-[11px]', row: 'size-7 text-xs', sm: 'size-[38px] text-sm', md: 'size-10 text-[15px]', lg: 'size-[46px] text-lg' } as const
-const PIXELS = { xs: 22, row: 28, sm: 38, md: 40, lg: 46 } as const
+const SIZES = { xs: 'size-[22px] text-[11px]', row: 'size-7 text-xs', sm: 'size-[38px] text-sm', md: 'size-10 text-[15px]', lg: 'size-[46px] text-lg', xl: 'size-[60px] text-2xl' } as const
+const PIXELS = { xs: 22, row: 28, sm: 38, md: 40, lg: 46, xl: 60 } as const
 </script>
 
 <template>

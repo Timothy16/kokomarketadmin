@@ -13,6 +13,8 @@ declare module '#app' {
     adminPeriods?: boolean
     /** A page action in place of search and the bell, e.g. "Statement" on a shop's ledger (display only). */
     adminAction?: { label: string }
+    /** Page buttons in the top bar on desktop, in place of search and the bell. */
+    adminActions?: 'support-request'
   }
 }
 
