@@ -18,7 +18,7 @@ async function sendReminder(item: ProblemCase) {
   }
 }
 
-const link = 'rounded-sm px-1 py-0.5 font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500 disabled:opacity-60'
+const link = '-my-2 rounded-sm px-1 py-2.5 sm:my-0 sm:py-0.5 font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500 disabled:opacity-60'
 </script>
 
 <template>

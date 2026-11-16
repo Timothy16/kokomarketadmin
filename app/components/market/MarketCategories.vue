@@ -182,7 +182,7 @@ async function goLive() {
             <td class="pr-6 text-right">
               <button
                 type="button"
-                class="rounded-sm px-1 py-0.5 text-[15px] font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+                class="-my-2 rounded-sm px-1 py-2.5 sm:my-0 sm:py-0.5 text-[15px] font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
                 :aria-label="`Edit ${item.name}`"
               >
                 Edit
@@ -218,7 +218,7 @@ async function goLive() {
           </div>
           <button
             type="button"
-            class="rounded-sm px-1 py-0.5 text-[15px] font-bold text-g-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+            class="-my-2 rounded-sm px-1 py-2.5 sm:my-0 sm:py-0.5 text-[15px] font-bold text-g-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
             :aria-label="`Edit ${item.name}`"
           >
             Edit

@@ -79,7 +79,7 @@ async function rejectRequest() {
             {{ request.id }} · {{ request.customer }}
           </h2>
           <p class="mt-1 text-[15px] leading-[1.4] text-soft">
-            Asked {{ request.asked }} · order {{ request.order }}
+            Asked {{ request.asked }} · order <span class="whitespace-nowrap">{{ request.order }}</span>
           </p>
         </div>
         <BaseTag

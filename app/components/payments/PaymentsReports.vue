@@ -89,7 +89,7 @@ const maxShop = Math.max(...REPORT.topShops.map(shop => shop.amount))
           </div>
           <button
             type="button"
-            class="flex shrink-0 items-center gap-1.5 rounded-sm px-1 py-0.5 text-[15px] font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+            class="flex shrink-0 items-center justify-center gap-1.5 rounded-sm px-1 py-0.5 text-[15px] max-sm:-my-2 max-sm:size-10 font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
             :aria-label="`Download ${file.title} CSV`"
           >
             <IconDownload :size="16" />

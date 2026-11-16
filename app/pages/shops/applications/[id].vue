@@ -108,13 +108,13 @@ async function approve() {
         <div class="grid grid-cols-2 gap-2.5 sm:flex">
           <button
             type="button"
-            class="h-14 rounded-btn border border-danger-line bg-surface px-5 text-[15px] font-bold leading-[normal] text-danger transition-colors hover:bg-row-problem focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-g-500/30"
+            class="h-14 whitespace-nowrap rounded-btn border border-danger-line bg-surface px-3 text-sm sm:px-5 sm:text-[15px] font-bold leading-[normal] text-danger transition-colors hover:bg-row-problem focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-g-500/30"
           >
             Reject application
           </button>
           <button
             type="button"
-            class="h-14 rounded-btn border border-field bg-surface px-5 text-[15px] font-bold leading-[normal] text-g-700 transition-colors hover:bg-g-25 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-g-500/30"
+            class="h-14 whitespace-nowrap rounded-btn border border-field bg-surface px-3 text-sm sm:px-5 sm:text-[15px] font-bold leading-[normal] text-g-700 transition-colors hover:bg-g-25 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-g-500/30"
           >
             Ask for documents
           </button>

@@ -11,7 +11,7 @@ const emit = defineEmits<{ call: [request: SupportRequest] }>()
 const { customerById, statusOf } = useSupport()
 const customer = (request: SupportRequest) => customerById(request.customerId)!
 const late = (request: SupportRequest) => request.status === 'new' && request.waitingMin >= 30
-const link = 'rounded-sm px-1 py-0.5 font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500'
+const link = '-my-2 rounded-sm px-1 py-2.5 sm:my-0 sm:py-0.5 font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500'
 </script>
 
 <template>

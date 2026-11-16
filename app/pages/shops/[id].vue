@@ -156,7 +156,7 @@ const card = 'rounded-card border border-line bg-surface p-4 md:p-5'
                     <!-- TODO: the single-shop page isn't designed yet -->
                     <button
                       type="button"
-                      class="rounded-sm px-1 py-0.5 text-[15px] font-bold leading-[normal] text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+                      class="-my-2 rounded-sm px-1 py-2.5 sm:my-0 sm:py-0.5 text-[15px] font-bold leading-[normal] text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
                       :aria-label="`Open ${shop.name}`"
                     >
                       Open
@@ -246,7 +246,7 @@ const card = 'rounded-card border border-line bg-surface p-4 md:p-5'
             </h2>
             <button
               type="button"
-              class="flex items-center gap-1.5 rounded-sm px-1 py-0.5 text-[15px] font-bold leading-[normal] text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+              class="flex items-center gap-1.5 -my-2 rounded-sm px-1 py-2.5 sm:my-0 sm:py-0.5 text-[15px] font-bold leading-[normal] text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
               @click="linkOpen = true"
             >
               <IconLink />Link an account
@@ -302,7 +302,7 @@ const card = 'rounded-card border border-line bg-surface p-4 md:p-5'
             <!-- TODO: editing the account isn't designed yet -->
             <button
               type="button"
-              class="rounded-sm px-1 py-0.5 text-[15px] font-bold leading-[normal] text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+              class="-my-2 rounded-sm px-1 py-2.5 sm:my-0 sm:py-0.5 text-[15px] font-bold leading-[normal] text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
               aria-label="Edit account"
             >
               Edit

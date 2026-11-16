@@ -41,7 +41,8 @@ const variantClass: Record<Variant, string> = {
 }
 
 const sizeClass: Record<Size, string> = {
-  lg: 'h-14 rounded-btn px-6 text-base tracking-[-0.01em]',
+  // Tighter sides on phones so two buttons fit side by side without wrapping.
+  lg: 'h-14 rounded-btn px-4 text-base tracking-[-0.01em] sm:px-6',
   md: 'h-[42px] rounded-input px-4 text-sm',
   sm: 'h-[38px] rounded-sm px-3.5 text-label',
   // Icon button: 38 round. Give it an aria-label.

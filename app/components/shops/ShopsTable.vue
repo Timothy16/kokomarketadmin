@@ -119,7 +119,7 @@ const openLink = (shop: ShopRow) => {
             <td class="py-2.5 pr-[19px] text-right">
               <NuxtLink
                 :to="openLink(shop)"
-                class="-mr-1 rounded-sm px-1 py-0.5 text-[15px] font-bold leading-[normal] text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+                class="-mr-1 -my-2 rounded-sm px-1 py-2.5 sm:my-0 sm:py-0.5 text-[15px] font-bold leading-[normal] text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
                 :aria-label="`Open ${shop.name}`"
               >
                 Open

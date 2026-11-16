@@ -110,7 +110,7 @@ const TONES = { success: 'text-success', danger: 'text-danger', ink: 'text-ink' 
             <td class="pr-[19px] text-right">
               <NuxtLink
                 :to="`/problem-cases/${item.id}`"
-                class="rounded-sm px-1 py-0.5 font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+                class="-my-2 rounded-sm px-1 py-2.5 sm:my-0 sm:py-0.5 font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
                 :aria-label="`Open ${item.id}`"
               >
                 Open
@@ -180,7 +180,7 @@ const TONES = { success: 'text-success', danger: 'text-danger', ink: 'text-ink' 
       </p>
       <button
         type="button"
-        class="flex items-center gap-1 rounded-sm px-1 py-0.5 text-[15px] font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+        class="flex items-center gap-1 -my-2 rounded-sm px-1 py-2.5 sm:my-0 sm:py-0.5 text-[15px] font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
       >
         Next page
         <IconArrowRight :size="16" />

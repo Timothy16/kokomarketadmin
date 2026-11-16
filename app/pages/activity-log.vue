@@ -46,7 +46,7 @@ const { entries } = useActivityLog()
       </p>
       <button
         type="button"
-        class="-mr-1 flex items-center gap-1 rounded-sm px-1 py-1 text-[15px] font-bold leading-[normal] text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+        class="-my-2 -mr-1 flex items-center gap-1 rounded-sm px-1 py-2.5 text-[15px] sm:my-0 sm:py-1 font-bold leading-[normal] text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
       >
         Next page
         <IconArrowRight :size="16" />

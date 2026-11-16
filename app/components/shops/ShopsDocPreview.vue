@@ -82,7 +82,7 @@ defineEmits<{ ok: [], reject: [] }>()
 
     <div
       v-if="doc.state !== 'missing'"
-      class="flex items-center gap-3 border-t border-line px-[22px] py-3.5"
+      class="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3.5 sm:px-[22px]"
     >
       <p
         v-if="doc.state === 'ok'"
@@ -98,13 +98,13 @@ defineEmits<{ ok: [], reject: [] }>()
       </p>
       <p
         v-else
-        class="min-w-0 flex-1 text-[15px] font-semibold leading-[1.3] text-ink"
+        class="min-w-[160px] flex-1 text-[15px] font-semibold leading-[1.3] text-ink"
       >
         {{ doc.check }}
       </p>
       <div
         v-if="doc.state === 'pending'"
-        class="flex shrink-0 gap-2"
+        class="flex shrink-0 gap-2 max-sm:w-full max-sm:[&>*]:flex-1"
       >
         <button
           type="button"

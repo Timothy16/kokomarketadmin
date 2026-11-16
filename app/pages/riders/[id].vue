@@ -117,7 +117,7 @@ const editOpen = ref(false)
       </p>
       <button
         type="button"
-        class="flex shrink-0 items-center gap-1 rounded-sm px-1 py-0.5 text-[15px] font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+        class="flex shrink-0 items-center gap-1 -my-2 rounded-sm px-1 py-2.5 sm:my-0 sm:py-0.5 text-[15px] font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
       >
         Next page
         <IconArrowRight :size="16" />

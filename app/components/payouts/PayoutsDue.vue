@@ -40,7 +40,7 @@ const CURRENCIES = [
   <div>
     <!-- Payout run -->
     <section
-      class="flex flex-col gap-5 rounded-panel bg-g-900 p-5 sm:px-6 lg:flex-row lg:items-center lg:gap-8 lg:py-6"
+      class="flex flex-col gap-5 rounded-panel bg-g-900 p-5 sm:px-6 lg:py-6 xl:flex-row xl:items-center xl:gap-8"
       aria-labelledby="run-heading"
     >
       <div class="min-w-0 flex-1">
@@ -60,7 +60,7 @@ const CURRENCIES = [
           {{ run.shops }} shops on Daily · delivered and collected orders · {{ formatKsh(run.held) }} held for complaints
         </p>
       </div>
-      <dl class="grid grid-cols-3 gap-4 border-t border-g-800 pt-4 lg:flex lg:gap-8 lg:border-0 lg:pt-0">
+      <dl class="grid grid-cols-3 gap-4 border-t border-g-800 pt-4 xl:flex xl:gap-8 xl:border-0 xl:pt-0">
         <div>
           <dt class="text-[13px] leading-[normal] text-muted-dark">
             M-Pesa
@@ -246,7 +246,7 @@ const CURRENCIES = [
             <td class="pr-[19px] text-right">
               <NuxtLink
                 :to="`/payouts/${row.shopId}`"
-                class="rounded-sm px-1 py-0.5 text-[15px] font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+                class="-my-2 rounded-sm px-1 py-2.5 sm:my-0 sm:py-0.5 text-[15px] font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
                 :aria-label="`Ledger for ${shopById(row.shopId).name}`"
               >
                 Ledger
@@ -320,7 +320,7 @@ const CURRENCIES = [
             </BaseTag>
             <NuxtLink
               :to="`/payouts/${row.shopId}`"
-              class="rounded-sm px-1 py-0.5 text-[15px] font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+              class="-my-2 rounded-sm px-1 py-2.5 sm:my-0 sm:py-0.5 text-[15px] font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
               :aria-label="`Ledger for ${shopById(row.shopId).name}`"
             >
               Ledger

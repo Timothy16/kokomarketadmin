@@ -12,7 +12,7 @@ const TILES: Record<NeedIcon, string> = {
   'pricing': 'bg-warning-bg text-warning',
   'shop': 'bg-g-50 text-g-700',
 }
-const action = 'shrink-0 rounded-sm px-1 py-0.5 text-[15px] font-bold leading-[normal] text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500'
+const action = 'shrink-0 -my-2 rounded-sm px-1 py-2.5 sm:my-0 sm:py-0.5 text-[15px] font-bold leading-[normal] text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500'
 </script>
 
 <template>

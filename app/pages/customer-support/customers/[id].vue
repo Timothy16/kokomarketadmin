@@ -188,7 +188,7 @@ const blockOpen = ref(false)
                   <td class="pr-[18px] text-right">
                     <NuxtLink
                       :to="`/live-orders/${order.id}`"
-                      class="rounded-sm px-1 py-0.5 font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+                      class="-my-2 rounded-sm px-1 py-2.5 sm:my-0 sm:py-0.5 font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
                       :aria-label="`View ${order.id}`"
                     >
                       View
@@ -276,7 +276,7 @@ const blockOpen = ref(false)
             <!-- TODO: connect API. Adding notes is display only for now. -->
             <button
               type="button"
-              class="rounded-sm px-1 py-0.5 text-[15px] font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
+              class="-my-2 rounded-sm px-1 py-2.5 sm:my-0 sm:py-0.5 text-[15px] font-bold text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
             >
               Add note
             </button>
