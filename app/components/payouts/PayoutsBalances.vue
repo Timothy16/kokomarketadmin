@@ -21,7 +21,7 @@ const amount = (value: number) => (value ? formatKsh(value) : '—')
         <AdminFilterButton label="All timings" />
         <AdminFilterButton label="All currencies" />
       </div>
-      <PayoutsExport />
+      <AdminExport />
     </div>
 
     <ul class="mt-4 grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">

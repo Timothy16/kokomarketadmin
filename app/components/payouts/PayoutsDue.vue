@@ -148,7 +148,7 @@ const CURRENCIES = [
               scope="col"
               class="pl-[19px]"
             >
-              <PayoutsCheck
+              <AdminCheck
                 v-model="allTicked"
                 :indeterminate="someTicked"
                 label="All shops in the run"
@@ -208,7 +208,7 @@ const CURRENCIES = [
             class="border-b border-line last:border-0"
           >
             <td class="h-16 pl-[19px]">
-              <PayoutsCheck
+              <AdminCheck
                 :model-value="selected.includes(row.shopId)"
                 :label="`Include ${shopById(row.shopId).name}`"
                 @update:model-value="toggle(row.shopId, $event)"
@@ -260,7 +260,7 @@ const CURRENCIES = [
     <!-- Phones and tablets: one card per shop -->
     <div class="mt-4 xl:hidden">
       <label class="mb-3 flex w-fit cursor-pointer items-center gap-2.5 text-sm font-semibold text-ink">
-        <PayoutsCheck
+        <AdminCheck
           v-model="allTicked"
           :indeterminate="someTicked"
           label="All shops in the run"
@@ -274,7 +274,7 @@ const CURRENCIES = [
           class="rounded-card border border-line bg-surface p-4"
         >
           <div class="flex items-center gap-3">
-            <PayoutsCheck
+            <AdminCheck
               :model-value="selected.includes(row.shopId)"
               :label="`Include ${shopById(row.shopId).name}`"
               @update:model-value="toggle(row.shopId, $event)"
