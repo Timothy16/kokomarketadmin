@@ -69,6 +69,7 @@ export default <Partial<Config>>{
           naira: '#008751',
           usdt: '#26A17B',
           usdc: '#2775CA',
+          gtbank: '#E35205',
           whatsapp: '#25D366',
           sms: '#2F6FE4',
           email: '#5E6E67',

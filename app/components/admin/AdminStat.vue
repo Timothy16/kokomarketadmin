@@ -7,17 +7,21 @@ withDefaults(defineProps<{
   label: string
   value: string
   note: string
-  tone?: 'ink' | 'warning' | 'brand'
+  tone?: 'ink' | 'warning' | 'brand' | 'danger'
+  /** Colours the note, e.g. "+31% vs last 30" in green. */
+  noteTone?: 'soft' | 'success'
   dark?: boolean
-}>(), { tone: 'ink', dark: false })
+  /** Red-tinted card, e.g. "Failed · Retry needed". */
+  alert?: boolean
+}>(), { tone: 'ink', noteTone: 'soft', dark: false, alert: false })
 
-const TONES = { ink: 'text-ink', warning: 'text-warning', brand: 'text-g-700' } as const
+const TONES = { ink: 'text-ink', warning: 'text-warning', brand: 'text-g-700', danger: 'text-danger' } as const
 </script>
 
 <template>
   <li
     class="min-w-0 rounded-card px-4 py-4 md:px-5 md:py-[18px]"
-    :class="dark ? 'bg-g-900' : 'border border-line bg-surface'"
+    :class="dark ? 'bg-g-900' : alert ? 'border border-danger-line bg-row-problem' : 'border border-line bg-surface'"
   >
     <p
       class="flex items-center gap-2 text-sm leading-[normal] md:text-[15px]"
@@ -33,7 +37,7 @@ const TONES = { ink: 'text-ink', warning: 'text-warning', brand: 'text-g-700' } 
     </p>
     <p
       class="mt-2.5 text-[13px] leading-[1.35] md:text-sm"
-      :class="dark ? 'text-muted-dark' : 'text-soft'"
+      :class="dark ? 'text-muted-dark' : noteTone === 'success' ? 'font-semibold text-success' : 'text-soft'"
     >
       {{ note }}
     </p>
