@@ -187,7 +187,7 @@ const DETAILS: CaseDetails[] = [
     lines: [
       { id: 'jollof', name: 'Party jollof tray (large)', sub: 'Lagos Kitchen · KSh 8,400', amount: 8_400, image: '/images/demo/refund-jollof-tray.jpg' },
       { id: 'suya', name: 'Suya platter', sub: 'KSh 3,600', amount: 3_600, image: '/images/demo/refund-suya-platter.jpg' },
-      { id: 'delivery', name: 'Delivery fee', sub: 'Shop\'s fee', amount: 400, image: '/images/demo/refund-delivery.jpg' },
+      { id: 'delivery', name: 'Delivery fee', sub: 'Shop\'s fee', amount: 400, image: '/images/demo/refund-delivery.png' },
     ],
   },
 ]
