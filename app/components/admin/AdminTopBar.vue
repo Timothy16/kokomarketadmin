@@ -4,7 +4,12 @@ defineEmits<{ openMenu: [] }>()
 
 const title = useAdminTitle()
 const route = useRoute()
-const breadcrumb = computed(() => route.meta.adminBreadcrumb)
+const breadcrumbs = computed(() => {
+  const crumb = route.meta.adminBreadcrumb
+  if (!crumb) return []
+  if (typeof crumb === 'function') return crumb()
+  return Array.isArray(crumb) ? crumb : [crumb]
+})
 const action = computed(() => route.meta.adminAction)
 const actions = computed(() => route.meta.adminActions)
 const showSearch = computed(() => route.meta.adminSearch !== false && !action.value && !actions.value)
@@ -36,12 +41,15 @@ const query = ref('')
     </button>
 
     <div class="flex min-w-0 flex-1 items-center gap-2.5">
-      <template v-if="breadcrumb">
+      <template
+        v-for="crumb in breadcrumbs"
+        :key="crumb.to"
+      >
         <NuxtLink
-          :to="breadcrumb.to"
+          :to="crumb.to"
           class="hidden shrink-0 rounded-sm text-[15px] font-medium leading-[normal] text-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500 sm:block"
         >
-          {{ breadcrumb.label }}
+          {{ crumb.label }}
         </NuxtLink>
         <IconChevronRight
           :size="16"

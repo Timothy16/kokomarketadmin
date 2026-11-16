@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import type { TimelineStep } from '~/composables/useLiveOrders'
 
-/** Done (green tick), changed by the shop (blue tick), current (ring), still to come (empty). */
-defineProps<{ steps: readonly TimelineStep[] }>()
+/**
+ * Done (green tick), changed by the shop (blue tick), current (ring), still to come (empty).
+ * `title` renames it ("Ride steps"); `#before` / `#after` add content around the list.
+ */
+withDefaults(defineProps<{ steps: readonly TimelineStep[], title?: string }>(), { title: 'Timeline' })
 
 const STATE_TEXT = { done: 'Done', changed: 'Changed', current: 'Now', todo: 'Not yet' } as const
 </script>
@@ -17,10 +20,11 @@ const STATE_TEXT = { done: 'Done', changed: 'Changed', current: 'Now', todo: 'No
         id="timeline-heading"
         class="text-[17px] font-bold leading-[normal] text-ink"
       >
-        Timeline
+        {{ title }}
       </h2>
       <span class="text-[15px] leading-[normal] text-soft">Today</span>
     </div>
+    <slot name="before" />
     <ol class="mt-4">
       <li
         v-for="(step, index) in steps"
@@ -68,5 +72,6 @@ const STATE_TEXT = { done: 'Done', changed: 'Changed', current: 'Now', todo: 'No
         </div>
       </li>
     </ol>
+    <slot name="after" />
   </section>
 </template>
