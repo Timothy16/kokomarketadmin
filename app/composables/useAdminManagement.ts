@@ -24,10 +24,12 @@ const REACTIVATE_REASON = 'Reactivated from Admin management'
  * Admin management page: the admins from the API, the filter and the Edit drawer.
  * Connected: deactivate / reactivate (PATCH …/status), and the role (PATCH …/role) and a Team admin's
  * modules (PATCH …/permissions), both saved with Save changes.
- * TODO: connect API. Reset password and resend invite have no endpoints yet ("Coming soon").
+ * Revoke invite (POST /admin/invitations/:id/revoke) for a pending invite, and Resend invite
+ * (…/delivery-attempts for a pending invite, …/reinvitations for a revoked or expired one).
+ * TODO: connect API. Reset password has no endpoint yet ("Coming soon").
  */
 export function useAdminManagement() {
-  const { list, bundles, setStatus, setRole, setModules } = useAdminUsers()
+  const { list, bundles, setStatus, setRole, setModules, revokeInvite, resendInvite } = useAdminUsers()
   const { user: me } = useAdminSession()
   const { show: toast } = useToast()
   const admins = list.data
@@ -154,6 +156,64 @@ export function useAdminManagement() {
     }
   }
 
+  // ——— "Revoke Brian's invite?" ———
+  const revokeOpen = ref(false)
+  const revoking = ref(false)
+  /** Shown in the confirm, which stays open so they can try again. */
+  const revokeError = ref('')
+  watch(revokeOpen, () => {
+    revokeError.value = ''
+  })
+
+  async function revoke() {
+    const admin = editing.value
+    if (!admin?.invitationId || revoking.value || !canChange.value) return
+    revoking.value = true
+    revokeError.value = ''
+    try {
+      const result = await revokeInvite(admin.invitationId)
+      if (!result.ok) {
+        // 404/409: the invite was accepted, expired or revoked meanwhile.
+        revokeError.value = result.error === 'not-found' || result.error === 'conflict'
+          ? `This invite can't be revoked any more. Close this and open ${admin.firstName} again.`
+          : UPDATE_ERRORS[result.error]
+        return
+      }
+      revokeOpen.value = false
+      drawerOpen.value = false
+      toast(`${admin.firstName}'s invite is revoked. The link no longer works.`)
+    }
+    finally {
+      revoking.value = false
+    }
+  }
+
+  // ——— Resend invite ———
+  const resending = ref(false)
+
+  async function resend() {
+    const admin = editing.value
+    if (!admin?.invitationId || resending.value || !canChange.value) return
+    resending.value = true
+    try {
+      const result = await resendInvite(admin)
+      if (!result.ok) {
+        // 409: they set a password meanwhile, or the invite can't be sent again.
+        return toast(result.error === 'conflict' || result.error === 'not-found'
+          ? `This invite can't be sent again. Close this and open ${admin.firstName} again.`
+          : UPDATE_ERRORS[result.error])
+      }
+      if (result.data.deliveryState === 'failed') {
+        // The invite is renewed, only the email didn't go out: Resend invite tries the email again.
+        return toast(`We couldn't email ${admin.email}. Try Resend invite again in a minute.`)
+      }
+      toast(`Invite sent again to ${admin.email}. The link works for 1 hour.`)
+    }
+    finally {
+      resending.value = false
+    }
+  }
+
   return {
     pending: list.pending,
     error: list.error,
@@ -177,5 +237,11 @@ export function useAdminManagement() {
     confirming,
     confirmError,
     deactivate,
+    revokeOpen,
+    revoking,
+    revokeError,
+    revoke,
+    resending,
+    resend,
   }
 }

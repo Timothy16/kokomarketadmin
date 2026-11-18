@@ -4,7 +4,9 @@ import type { AdminAccount, ModuleInfo } from '~/composables/useAdminUsers'
 
 /**
  * An admin's access. Role and modules (saved with Save changes), deactivate and reactivate are connected.
- * TODO: connect API. Reset password and resend invite have no endpoints yet ("Coming soon").
+ * Revoke invite shows for a pending invite (Invite sent).
+ * Resend invite for anyone who hasn't set a password yet.
+ * TODO: connect API. Reset password has no endpoint yet ("Coming soon").
  */
 const props = defineProps<{
   admin: AdminAccount | null
@@ -15,6 +17,7 @@ const props = defineProps<{
   /** A role or modules picked here and not saved yet: Save changes turns on. */
   changed: boolean
   saving: boolean
+  resending: boolean
 }>()
 
 const emit = defineEmits<{
@@ -22,6 +25,8 @@ const emit = defineEmits<{
   toggleRole: []
   deactivate: []
   reactivate: []
+  revoke: []
+  resend: []
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
@@ -32,7 +37,8 @@ const ticked = defineModel<string[]>('ticked', { required: true })
 
 const manager = computed(() => isManager(role.value))
 /** Managers have every module; a deactivated admin is changed only by reactivating. */
-const locked = computed(() => !props.canChange || manager.value || props.admin?.status === 'deactivated')
+const revoked = computed(() => props.admin?.status === 'invite-revoked')
+const locked = computed(() => !props.canChange || manager.value || props.admin?.status === 'deactivated' || revoked.value)
 const isOn = (key: string) => manager.value || ticked.value.includes(key)
 
 function setModule(key: string, on: boolean) {
@@ -52,6 +58,7 @@ const accessNote = computed(() => {
   const name = admin.firstName
   if (admin.status === 'deactivated') return `${name} is deactivated and can't log in.`
   if (admin.status === 'invite-expired') return `${name}'s invite expired before they set a password.`
+  if (admin.status === 'invite-revoked') return `${name}'s invite was revoked. The link in the email no longer works.`
   const waiting = admin.status === 'invite-sent' ? ` ${name} hasn't set a password yet.` : ''
   if (manager.value) return `${name} can see every module, plus Approvals and Marketplace settings.${waiting}`
   const names = ticked.value.map(key => moduleInfo(key).shortName)
@@ -164,24 +171,20 @@ const accessNote = computed(() => {
           <template v-else>
             <div
               class="grid grid-cols-1 gap-2.5"
-              :class="{ 'sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]': canChange }"
+              :class="{ 'sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]': canChange && !revoked }"
             >
               <!-- TODO: connect API (no endpoint yet). -->
-              <div class="relative grid">
+              <div
+                v-if="admin.status === 'active'"
+                class="relative grid"
+              >
                 <BaseButton
                   variant="secondary"
                   size="md"
                   disabled
                 >
-                  <IconKey
-                    v-if="admin.status === 'active'"
-                    :size="16"
-                  />
-                  <IconRefresh
-                    v-else
-                    :size="16"
-                  />
-                  {{ admin.status === 'active' ? 'Reset password' : 'Resend invite' }}
+                  <IconKey :size="16" />
+                  Reset password
                 </BaseButton>
                 <BaseTag
                   tone="warning"
@@ -191,7 +194,18 @@ const accessNote = computed(() => {
                 </BaseTag>
               </div>
               <BaseButton
-                v-if="canChange"
+                v-else
+                variant="secondary"
+                size="md"
+                :disabled="!canChange || !admin.invitationId || saving"
+                :loading="resending"
+                @click="emit('resend')"
+              >
+                <IconRefresh :size="16" />
+                {{ resending ? 'Sending…' : 'Resend invite' }}
+              </BaseButton>
+              <BaseButton
+                v-if="canChange && !revoked"
                 variant="secondary"
                 size="md"
                 :disabled="saving"
@@ -201,8 +215,20 @@ const accessNote = computed(() => {
                 {{ manager ? 'Make Team admin' : 'Make Operations Manager' }}
               </BaseButton>
             </div>
+            <!-- A pending invite is taken back; anyone else is deactivated. -->
             <BaseButton
-              v-if="canChange"
+              v-if="canChange && admin.status === 'invite-sent' && admin.invitationId"
+              variant="destructive-light"
+              size="md"
+              block
+              :disabled="saving"
+              @click="emit('revoke')"
+            >
+              <IconBan :size="16" />
+              Revoke invite
+            </BaseButton>
+            <BaseButton
+              v-else-if="canChange && !revoked"
               variant="destructive-light"
               size="md"
               block

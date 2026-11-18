@@ -7,6 +7,7 @@ const STATUS = {
   'active': { label: 'Active', dot: 'bg-success', text: 'text-ink' },
   'invite-sent': { label: 'Invite sent', dot: 'bg-warning-solid', text: 'text-ink' },
   'invite-expired': { label: 'Invite expired', dot: 'bg-danger-solid', text: 'text-ink' },
+  'invite-revoked': { label: 'Invite revoked', dot: 'bg-faint', text: 'text-soft' },
   'deactivated': { label: 'Deactivated', dot: 'bg-faint', text: 'text-soft' },
 } as const
 </script>

@@ -1,9 +1,12 @@
-import type { AdminInviteBody, AdminPermissionsBody, AdminProfile, AdminRoleBody, AdminStatusBody, AdminUsersPage, PermissionBundle } from '#shared/types/admin-api'
+import type { AdminInviteBody, AdminInviteDelivery, AdminPermissionsBody, AdminProfile, AdminRoleBody, AdminStatusBody, AdminUsersPage, PermissionBundle } from '#shared/types/admin-api'
 import type { AdminRole, AvatarTone } from '~/composables/useAdmins'
 import type { AdminNavIcon } from '~/composables/useAdminNav'
 
-/** `invite-sent`: waiting for them to set a password. `invite-expired`: the 1-hour link ran out. */
-export type AdminAccountStatus = 'active' | 'invite-sent' | 'invite-expired' | 'deactivated'
+/**
+ * `invite-sent`: waiting for them to set a password. `invite-expired`: the 1-hour link ran out.
+ * `invite-revoked`: a Super admin took the invite back, so the link no longer works.
+ */
+export type AdminAccountStatus = 'active' | 'invite-sent' | 'invite-expired' | 'invite-revoked' | 'deactivated'
 
 /** An admin from GET /admin/users, ready for the screens. */
 export interface AdminAccount {
@@ -17,6 +20,8 @@ export interface AdminAccount {
   /** Modules given to this admin personally (from individualPermissions); what …/permissions changes. */
   grantedModules: string[]
   status: AdminAccountStatus
+  /** The latest invite, for Revoke invite. */
+  invitationId: string | null
   createdAt: string
   tone: AvatarTone
 }
@@ -64,6 +69,7 @@ function statusOf(profile: AdminProfile): AdminAccountStatus {
   if (profile.status === 'active') return 'active'
   if (profile.status === 'invited') {
     const invite = profile.invitation
+    if (invite?.status === 'revoked') return 'invite-revoked'
     const expired = !invite || invite.status === 'expired' || new Date(invite.expiresAt).getTime() <= Date.now()
     return expired ? 'invite-expired' : 'invite-sent'
   }
@@ -85,6 +91,7 @@ export function toAccount(profile: AdminProfile): AdminAccount {
     modules: sortModules(modules),
     grantedModules: sortModules(granted),
     status: statusOf(profile),
+    invitationId: profile.invitation?.id ?? null,
     createdAt: profile.createdAt,
     tone: TONES[hash % TONES.length]!,
   }
@@ -147,16 +154,17 @@ export function useAdminUsers() {
     }
   }
 
-  /** Runs a PATCH, then reloads the list so the table and drawer show the change. */
-  async function update(path: string, body: AdminStatusBody | AdminRoleBody | AdminPermissionsBody): Promise<{ ok: true } | { ok: false, error: AdminUpdateError }> {
+  /** Runs a PATCH (or POST), then reloads the list so the table and drawer show the change. */
+  async function update<T = unknown>(path: string, body?: AdminStatusBody | AdminRoleBody | AdminPermissionsBody, method: 'PATCH' | 'POST' = 'PATCH'): Promise<{ ok: true, data: T } | { ok: false, error: AdminUpdateError }> {
+    let data: T
     try {
-      await api<unknown>(path, { method: 'PATCH', body })
+      data = await api<T>(path, { method, body })
     }
     catch (error) {
       return { ok: false, error: updateError(error) }
     }
     await list.refresh()
-    return { ok: true }
+    return { ok: true, data }
   }
 
   /** PATCH /admin/users/:id/status. `suspended` = "Deactivated" here: they can't log in. */
@@ -168,5 +176,18 @@ export function useAdminUsers() {
   /** PATCH /admin/users/:id/permissions: grant and revoke modules for a Team admin. */
   const setModules = (id: string, body: AdminPermissionsBody) => update(`/admin/users/${encodeURIComponent(id)}/permissions`, body)
 
-  return { list, bundles, invite, setStatus, setRole, setModules }
+  /** POST /admin/invitations/:invitationId/revoke: the link in a pending invite stops working. */
+  const revokeInvite = (invitationId: string) => update(`/admin/invitations/${encodeURIComponent(invitationId)}/revoke`, undefined, 'POST')
+
+  /**
+   * Resend invite. A pending invite is emailed again (POST …/delivery-attempts); a revoked or expired
+   * one gets a new invite (POST …/reinvitations, only for admins who never set a password).
+   */
+  function resendInvite(admin: Pick<AdminAccount, 'status' | 'invitationId'>) {
+    const id = encodeURIComponent(admin.invitationId ?? '')
+    const action = admin.status === 'invite-sent' ? 'delivery-attempts' : 'reinvitations'
+    return update<AdminInviteDelivery>(`/admin/invitations/${id}/${action}`, undefined, 'POST')
+  }
+
+  return { list, bundles, invite, setStatus, setRole, setModules, revokeInvite, resendInvite }
 }

@@ -2,8 +2,7 @@
 export interface AdminInvitation {
   id: string
   adminUserId: string
-  /** "pending", "accepted" or "expired" */
-  /** "active", "invited"… */
+  /** "pending", "accepted", "expired" or "revoked" */
   status: string
   version: number
   expiresAt: string
@@ -92,6 +91,22 @@ export interface AdminPermissionsUpdate {
   version: number
   /** e.g. "orders.read", "orders.manage" */
   individualPermissions: string[]
+}
+
+/**
+ * POST /admin/invitations/:id/reinvitations (a new invite for a revoked or expired one) and
+ * POST /admin/invitations/:id/delivery-attempts (email a pending invite again).
+ */
+export interface AdminInviteDelivery {
+  /** The invite now in use (new after a reinvitation). */
+  id: string
+  adminUserId: string
+  status: string
+  version: number
+  expiresAt: string
+  /** "failed" when the email couldn't be sent; "unknown" while it's on its way. */
+  deliveryState: string
+  deliveryAttemptId: string
 }
 
 /** What PATCH …/status and …/role send back. */

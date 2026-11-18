@@ -25,6 +25,12 @@ const {
   confirming,
   confirmError,
   deactivate,
+  revokeOpen,
+  revoking,
+  revokeError,
+  revoke,
+  resending,
+  resend,
 } = useAdminManagement()
 </script>
 
@@ -86,9 +92,12 @@ const {
       :can-change="canChange"
       :changed="changed"
       :saving="saving"
+      :resending="resending"
       @save="save"
       @toggle-role="toggleRole"
       @deactivate="confirmOpen = true"
+      @revoke="revokeOpen = true"
+      @resend="resend"
       @reactivate="reactivate"
     />
 
@@ -98,6 +107,15 @@ const {
       :pending="confirming"
       :api-error="confirmError"
       @confirm="deactivate"
+    />
+
+    <AdminsRevokeConfirm
+      v-model:open="revokeOpen"
+      :first-name="editing?.firstName ?? ''"
+      :email="editing?.email ?? ''"
+      :pending="revoking"
+      :api-error="revokeError"
+      @confirm="revoke"
     />
   </div>
 </template>
