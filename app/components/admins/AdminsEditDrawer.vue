@@ -5,7 +5,7 @@ import type { AdminAccount, ModuleInfo } from '~/composables/useAdminUsers'
 /**
  * An admin's access. Role and modules (saved with Save changes), deactivate and reactivate are connected.
  * Revoke invite shows for a pending invite (Invite sent).
- * Resend invite for anyone who hasn't set a password yet.
+ * Resend invite for an expired or revoked invite (a pending one is still waiting: no resend).
  * TODO: connect API. Reset password has no endpoint yet ("Coming soon").
  */
 const props = defineProps<{
@@ -38,6 +38,8 @@ const ticked = defineModel<string[]>('ticked', { required: true })
 const manager = computed(() => isManager(role.value))
 /** Managers have every module; a deactivated admin is changed only by reactivating. */
 const revoked = computed(() => props.admin?.status === 'invite-revoked')
+/** Resend invite: the 1-hour link ran out, or the invite was revoked. */
+const canResend = computed(() => props.admin?.status === 'invite-expired' || revoked.value)
 const locked = computed(() => !props.canChange || manager.value || props.admin?.status === 'deactivated' || revoked.value)
 const isOn = (key: string) => manager.value || ticked.value.includes(key)
 
@@ -171,7 +173,7 @@ const accessNote = computed(() => {
           <template v-else>
             <div
               class="grid grid-cols-1 gap-2.5"
-              :class="{ 'sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]': canChange && !revoked }"
+              :class="{ 'sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]': canChange && !revoked && admin.status !== 'invite-sent' }"
             >
               <!-- TODO: connect API (no endpoint yet). -->
               <div
@@ -194,7 +196,7 @@ const accessNote = computed(() => {
                 </BaseTag>
               </div>
               <BaseButton
-                v-else
+                v-else-if="canResend"
                 variant="secondary"
                 size="md"
                 :disabled="!canChange || !admin.invitationId || saving"

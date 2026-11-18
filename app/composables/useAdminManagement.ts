@@ -25,7 +25,7 @@ const REACTIVATE_REASON = 'Reactivated from Admin management'
  * Connected: deactivate / reactivate (PATCH …/status), and the role (PATCH …/role) and a Team admin's
  * modules (PATCH …/permissions), both saved with Save changes.
  * Revoke invite (POST /admin/invitations/:id/revoke) for a pending invite, and Resend invite
- * (…/delivery-attempts for a pending invite, …/reinvitations for a revoked or expired one).
+ * (…/delivery-attempts for an expired invite, …/reinvitations for a revoked one; none while pending).
  * TODO: connect API. Reset password has no endpoint yet ("Coming soon").
  */
 export function useAdminManagement() {
@@ -194,6 +194,7 @@ export function useAdminManagement() {
   async function resend() {
     const admin = editing.value
     if (!admin?.invitationId || resending.value || !canChange.value) return
+    if (admin.status !== 'invite-expired' && admin.status !== 'invite-revoked') return
     resending.value = true
     try {
       const result = await resendInvite(admin)

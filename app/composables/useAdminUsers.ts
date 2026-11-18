@@ -182,12 +182,13 @@ export function useAdminUsers() {
   const revokeInvite = (invitationId: string) => update(`/admin/invitations/${encodeURIComponent(invitationId)}/revoke`, undefined, 'POST')
 
   /**
-   * Resend invite. A pending invite is emailed again (POST …/delivery-attempts); a revoked or expired
-   * one gets a new invite (POST …/reinvitations, only for admins who never set a password).
+   * Resend invite. An expired invite is emailed again (POST …/delivery-attempts); a revoked one gets a
+   * new invite (POST …/reinvitations, only for admins who never set a password).
+   * A pending invite (still within its hour) has no resend.
    */
   function resendInvite(admin: Pick<AdminAccount, 'status' | 'invitationId'>) {
     const id = encodeURIComponent(admin.invitationId ?? '')
-    const action = admin.status === 'invite-sent' ? 'delivery-attempts' : 'reinvitations'
+    const action = admin.status === 'invite-revoked' ? 'reinvitations' : 'delivery-attempts'
     return update<AdminInviteDelivery>(`/admin/invitations/${id}/${action}`, undefined, 'POST')
   }
 
