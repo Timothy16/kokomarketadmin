@@ -66,10 +66,12 @@ const ROLES: Record<string, AdminRole> = { super_admin: 'super-admin', operation
 const TONES: AvatarTone[] = ['purple', 'blue', 'red', 'green', 'amber']
 
 function statusOf(profile: AdminProfile): AdminAccountStatus {
+  const invite = profile.invitation
+  // Revoking an invite also sets the account to "suspended". It is still an invite (they never set a
+  // password): it gets a new invite (…/reinvitations), never Reactivate (…/status).
+  if (invite?.status === 'revoked' && profile.status !== 'active') return 'invite-revoked'
   if (profile.status === 'active') return 'active'
   if (profile.status === 'invited') {
-    const invite = profile.invitation
-    if (invite?.status === 'revoked') return 'invite-revoked'
     const expired = !invite || invite.status === 'expired' || new Date(invite.expiresAt).getTime() <= Date.now()
     return expired ? 'invite-expired' : 'invite-sent'
   }
