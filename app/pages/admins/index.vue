@@ -22,6 +22,7 @@ const {
   reactivate,
   confirmOpen,
   confirming,
+  confirmError,
   deactivate,
 } = useAdminManagement()
 </script>
@@ -89,11 +90,11 @@ const {
       @reactivate="reactivate"
     />
 
-    <AdminsConfirm
+    <AdminsDeactivateConfirm
       v-model:open="confirmOpen"
-      kind="deactivate"
       :first-name="editing?.firstName ?? ''"
       :pending="confirming"
+      :api-error="confirmError"
       @confirm="deactivate"
     />
   </div>

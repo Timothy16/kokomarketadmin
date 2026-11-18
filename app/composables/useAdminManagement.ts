@@ -17,11 +17,8 @@ const UPDATE_ERRORS: Record<AdminUpdateError, string> = {
   'unavailable': 'We couldn\'t reach Koko Market. Try again in a minute.',
 }
 
-/** Sent with PATCH …/status (the design has no reason field). */
-const STATUS_REASONS = {
-  active: 'Reactivated from Admin management',
-  suspended: 'Deactivated from Admin management',
-} as const
+/** Sent with PATCH …/status when reactivating (only Deactivate asks for a reason). */
+const REACTIVATE_REASON = 'Reactivated from Admin management'
 
 /**
  * Admin management page: the admins from the API, the filter and the Edit drawer.
@@ -88,7 +85,7 @@ export function useAdminManagement() {
     if (!admin || saving.value || !canChange.value) return
     saving.value = true
     try {
-      const result = await setStatus(admin.id, { status: 'active', reason: STATUS_REASONS.active })
+      const result = await setStatus(admin.id, { status: 'active', reason: REACTIVATE_REASON })
       if (!result.ok) return toast(UPDATE_ERRORS[result.error])
       drawerOpen.value = false
       toast(`${admin.firstName} is active again.`)
@@ -101,15 +98,25 @@ export function useAdminManagement() {
   // ——— "Deactivate Brian?" ———
   const confirmOpen = ref(false)
   const confirming = ref(false)
+  /** Shown in the confirm, which stays open so the reason isn't lost. */
+  const confirmError = ref('')
+  watch(confirmOpen, () => {
+    confirmError.value = ''
+  })
 
-  async function deactivate() {
+  /** `reason`: what the Super admin typed in the confirm. */
+  async function deactivate(reason: string) {
     const admin = editing.value
     if (!admin || confirming.value || !canChange.value) return
     confirming.value = true
+    confirmError.value = ''
     try {
-      const result = await setStatus(admin.id, { status: 'suspended', reason: STATUS_REASONS.suspended })
+      const result = await setStatus(admin.id, { status: 'suspended', reason })
+      if (!result.ok) {
+        confirmError.value = UPDATE_ERRORS[result.error]
+        return
+      }
       confirmOpen.value = false
-      if (!result.ok) return toast(UPDATE_ERRORS[result.error])
       drawerOpen.value = false
       toast(`${admin.firstName} is deactivated.`)
     }
@@ -138,6 +145,7 @@ export function useAdminManagement() {
     reactivate,
     confirmOpen,
     confirming,
+    confirmError,
     deactivate,
   }
 }
