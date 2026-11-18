@@ -13,6 +13,9 @@ export interface AdminUser {
   moduleKeys: string[]
 }
 
+/** API roles that see every module and Overview. */
+const MANAGER_ROLES = ['super_admin', 'operations_manager']
+
 /**
  * The signed-in admin, from the NextAuth session (server/api/auth/[...].ts).
  * The profile comes from the API at log in and is renewed with every token refresh.
@@ -31,6 +34,8 @@ export function useAdminSession() {
   const can = (permission: string) => !!user.value?.permissions.includes(permission)
   /** e.g. hasModule('payouts') */
   const hasModule = (moduleKey: string) => !!user.value?.moduleKeys.includes(moduleKey)
+  /** Super admin and Operations Managers (they see Overview). */
+  const isManager = computed(() => MANAGER_ROLES.includes(user.value?.roleKey ?? ''))
 
   async function logIn(email: string, password: string): Promise<{ user: AdminUser | null, error: LogInError | null }> {
     try {
@@ -51,5 +56,5 @@ export function useAdminSession() {
     await signOut({ callbackUrl: reason ? `/login?reason=${reason}` : '/login' })
   }
 
-  return { user, status, can, hasModule, logIn, logOut }
+  return { user, status, can, hasModule, isManager, logIn, logOut }
 }

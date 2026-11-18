@@ -18,7 +18,8 @@ export interface AdminNavGroup {
 
 /**
  * What an admin needs to see a link or open its pages: an API module key ("payouts"),
- * a permission (contains a dot: "marketplace.settings.update"), or `everyone`.
+ * a permission (contains a dot: "marketplace.settings.update"), `managers` (Super admin and
+ * Operations Managers), or `everyone`.
  */
 export type NavAccess = string
 
@@ -27,7 +28,7 @@ interface NavDefinition extends Omit<AdminNavItem, 'badge'> {
 }
 
 const GROUPS: { label?: string, items: NavDefinition[] }[] = [
-  { items: [{ label: 'Overview', to: '/', icon: 'overview', access: 'everyone' }] },
+  { items: [{ label: 'Overview', to: '/', icon: 'overview', access: 'managers' }] },
   {
     label: 'Modules',
     items: [
@@ -56,7 +57,7 @@ const GROUPS: { label?: string, items: NavDefinition[] }[] = [
 /** The access rule for a path ("/payouts/run" → "payouts"), or undefined for pages outside the sidebar. */
 export function navAccessFor(path: string): NavAccess | undefined {
   const item = GROUPS.flatMap(group => group.items)
-    .filter(item => item.to !== '/' && (path === item.to || path.startsWith(`${item.to}/`)))
+    .filter(item => path === item.to || (item.to !== '/' && path.startsWith(`${item.to}/`)))
     .sort((a, b) => b.to.length - a.to.length)[0]
   return item?.access
 }
@@ -71,22 +72,44 @@ export const PLACEHOLDER_SECTIONS: Record<string, string> = Object.fromEntries(
     .map(item => [item.to.slice(1), item.label]),
 )
 
+export interface AccessCheck {
+  can: (permission: string) => boolean
+  hasModule: (key: string) => boolean
+  isManager: boolean
+}
+
 /** True when the admin may see a link / open its pages. */
-export function canAccess(access: NavAccess, admin: { can: (permission: string) => boolean, hasModule: (key: string) => boolean }) {
+export function canAccess(access: NavAccess, admin: AccessCheck) {
   if (access === 'everyone') return true
+  if (access === 'managers') return admin.isManager
   return access.includes('.') ? admin.can(access) : admin.hasModule(access)
 }
 
+/** Shown to an admin who can't open any page (a Team admin with no modules). */
+export const NO_ACCESS_PATH = '/no-access'
+
+/** Where an admin starts: Overview for managers, else the first sidebar page they can open. */
+export function homePathFor(admin: AccessCheck) {
+  const first = GROUPS.flatMap(group => group.items).find(item => canAccess(item.access, admin))
+  return first?.to ?? NO_ACCESS_PATH
+}
+
+/** The signed-in admin's start page (see homePathFor). */
+export function useHomePath() {
+  const { can, hasModule, isManager } = useAdminSession()
+  return computed(() => homePathFor({ can, hasModule, isManager: isManager.value }))
+}
+
 /**
- * Sidebar groups for the signed-in admin: Overview plus the modules they have.
+ * Sidebar groups for the signed-in admin: Overview (managers only) plus the modules they have.
  */
 export function useAdminNav() {
   const route = useRoute()
-  const { can, hasModule } = useAdminSession()
+  const { can, hasModule, isManager } = useAdminSession()
   const { waiting } = useApprovals()
   const { attention } = useLiveOrders()
 
-  const canSee = (access: NavAccess) => canAccess(access, { can, hasModule })
+  const canSee = (access: NavAccess) => canAccess(access, { can, hasModule, isManager: isManager.value })
 
   const badgeFor = (to: string): AdminNavItem['badge'] => {
     if (to === '/live-orders' && attention.value.length) return { count: attention.value.length, tone: 'danger', label: 'need attention' }

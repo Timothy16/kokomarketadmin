@@ -5,14 +5,14 @@ const { toasts, dismiss } = useToast()
 <!-- Always in the page so screen readers hear new messages (polite live region). -->
 <template>
   <div
-    class="pointer-events-none fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2"
+    class="pointer-events-none fixed inset-x-4 top-[max(16px,env(safe-area-inset-top))] z-50 flex flex-col items-center gap-2"
     role="status"
     aria-live="polite"
   >
     <TransitionGroup
-      enter-from-class="translate-y-4 opacity-0"
+      enter-from-class="-translate-y-4 opacity-0"
       enter-active-class="transition duration-500 ease-out-expo"
-      leave-to-class="opacity-0"
+      leave-to-class="-translate-y-2 opacity-0"
       leave-active-class="transition duration-200"
     >
       <p

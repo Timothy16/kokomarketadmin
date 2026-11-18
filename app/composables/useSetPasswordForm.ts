@@ -46,6 +46,7 @@ function emailFromToken(token: string) {
  */
 export function useSetPasswordForm() {
   const { logIn } = useAdminSession()
+  const home = useHomePath()
 
   const values = reactive<SetPasswordFields>({ password: '', confirm: '' })
   const errors = reactive<FieldErrors>({})
@@ -124,9 +125,9 @@ export function useSetPasswordForm() {
         return { ok: false, firstInvalid: 'password' }
       }
 
-      // The password is saved: log in with it, then the sidebar shows only their modules.
+      // The password is saved: log in with it, then open their start page (only their modules show).
       const { user } = await logIn(admin.email, values.password)
-      await navigateTo(user ? '/' : '/login')
+      await navigateTo(user ? home.value : '/login')
       return { ok: true }
     }
     finally {

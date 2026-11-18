@@ -89,7 +89,11 @@ export function useAddAdminForm() {
     }
   })
 
-  async function submit(): Promise<{ ok: boolean, firstInvalid?: FieldName }> {
+  /** "Are you sure you want to create this admin?" before the invite goes out. */
+  const confirmOpen = ref(false)
+
+  /** Create admin: checks the form, then asks to confirm. */
+  function submit(): { ok: boolean, firstInvalid?: FieldName } {
     if (pending.value) return { ok: false }
     submitted.value = true
 
@@ -97,6 +101,13 @@ export function useAddAdminForm() {
     const invalid = fields.filter(name => !validate(name))
     if (invalid.length) return { ok: false, firstInvalid: invalid[0] }
 
+    confirmOpen.value = true
+    return { ok: true }
+  }
+
+  /** Confirmed: sends the invite (POST /admin/invitations). */
+  async function create(): Promise<{ ok: boolean, firstInvalid?: FieldName }> {
+    if (pending.value) return { ok: false }
     pending.value = true
     try {
       const email = values.email.trim().toLowerCase()
@@ -111,8 +122,10 @@ export function useAddAdminForm() {
       if (!result.ok) {
         const { field, message } = INVITE_ERRORS[result.error]
         errors[field] = message
+        confirmOpen.value = false
         return { ok: false, firstInvalid: field }
       }
+      confirmOpen.value = false
       toast(`Invite sent to ${email}. The link works for 1 hour.`)
       await navigateTo('/admins')
       return { ok: true }
@@ -122,5 +135,5 @@ export function useAddAdminForm() {
     }
   }
 
-  return { values, errors, pending, modules: bundles.data, modulesError: bundles.error, managerSelected, selectedLabel, toggleModule, onBlur, submit }
+  return { values, errors, pending, modules: bundles.data, modulesError: bundles.error, managerSelected, selectedLabel, toggleModule, onBlur, submit, confirmOpen, create }
 }

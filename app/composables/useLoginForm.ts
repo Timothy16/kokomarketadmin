@@ -15,17 +15,20 @@ const LOG_IN_ERRORS: Record<LogInError, string> = {
   'expired': 'Your session ended. Log in again.',
 }
 
-/** Where to go after log in: the page the admin tried to open (this site only), else the dashboard. */
-function afterLogIn(callbackUrl: unknown) {
-  if (typeof callbackUrl !== 'string') return '/'
+/**
+ * Where to go after log in: the page the admin tried to open (this site only), else `home`
+ * (their start page). A page they can't open is sent on to their start page by the access middleware.
+ */
+function afterLogIn(callbackUrl: unknown, home: string) {
+  if (typeof callbackUrl !== 'string') return home
   try {
     const base = import.meta.client ? location.origin : 'http://local'
     const url = new URL(callbackUrl, base)
     const path = `${url.pathname}${url.search}`
-    return url.origin === base && !path.startsWith('/login') ? path : '/'
+    return url.origin === base && !path.startsWith('/login') && path !== '/' ? path : home
   }
   catch {
-    return '/'
+    return home
   }
 }
 
@@ -44,6 +47,7 @@ function validateField(name: FieldName, values: LoginFields): string {
  */
 export function useLoginForm() {
   const { logIn } = useAdminSession()
+  const home = useHomePath()
   const route = useRoute()
 
   const values = reactive<LoginFields>({ email: '', password: '' })
@@ -87,7 +91,7 @@ export function useLoginForm() {
         errors.password = LOG_IN_ERRORS[error ?? 'unavailable']
         return { ok: false, firstInvalid: 'password' }
       }
-      await navigateTo(afterLogIn(route.query.callbackUrl))
+      await navigateTo(afterLogIn(route.query.callbackUrl, home.value))
       return { ok: true }
     }
     finally {

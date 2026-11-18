@@ -6,7 +6,7 @@ definePageMeta({
 })
 useSeoMeta({ title: 'Add admin' })
 
-const { values, errors, pending, modules, modulesError, managerSelected, selectedLabel, toggleModule, onBlur, submit }
+const { values, errors, pending, modules, modulesError, managerSelected, selectedLabel, toggleModule, onBlur, submit, confirmOpen, create }
   = useAddAdminForm()
 
 const FIELD_IDS = {
@@ -15,12 +15,15 @@ const FIELD_IDS = {
   email: 'admin-email',
 } as const
 
-async function onSubmit() {
-  const result = await submit()
+function focusField(result: { firstInvalid?: keyof typeof FIELD_IDS | 'modules' }) {
   if (!result.firstInvalid) return
   const id = result.firstInvalid === 'modules' ? `module-${modules.value[0]?.key}` : FIELD_IDS[result.firstInvalid]
   document.getElementById(id)?.focus()
 }
+
+const onSubmit = () => focusField(submit())
+// A failed invite closes the modal and puts the error on the form.
+const onConfirm = async () => focusField(await create())
 </script>
 
 <template>
@@ -184,11 +187,21 @@ async function onSubmit() {
         <BaseButton
           type="submit"
           class="flex-1 sm:w-[200px] sm:flex-none"
-          :loading="pending"
         >
-          {{ pending ? 'Creating…' : 'Create admin' }}
+          Create admin
         </BaseButton>
       </div>
     </section>
+
+    <AdminsCreateConfirm
+      v-model:open="confirmOpen"
+      :first-name="values.firstName"
+      :last-name="values.lastName"
+      :email="values.email.trim().toLowerCase()"
+      :manager="managerSelected"
+      :modules="values.modules"
+      :pending="pending"
+      @confirm="onConfirm"
+    />
   </form>
 </template>

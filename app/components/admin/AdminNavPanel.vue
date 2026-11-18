@@ -3,6 +3,7 @@
 const { groups, isActive } = useAdminNav()
 const { me } = useAdmins()
 const { logOut } = useAdminSession()
+const home = useHomePath()
 const loggingOut = ref(false)
 
 async function onLogOut() {
@@ -19,9 +20,9 @@ async function onLogOut() {
 <template>
   <div class="flex min-h-full flex-col px-3.5 pb-4 pt-6">
     <NuxtLink
-      to="/"
+      :to="home"
       class="self-start rounded-input px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-300"
-      aria-label="Koko Market Admin, overview"
+      aria-label="Koko Market Admin, start page"
     >
       <AuthLogo tone="dark" />
     </NuxtLink>
