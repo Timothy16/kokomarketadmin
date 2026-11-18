@@ -135,5 +135,5 @@ export function useAddAdminForm() {
     }
   }
 
-  return { values, errors, pending, modules: bundles.data, modulesError: bundles.error, managerSelected, selectedLabel, toggleModule, onBlur, submit, confirmOpen, create }
+  return { values, errors, pending, modules: bundles.data, modulesPending: bundles.pending, modulesError: bundles.error, managerSelected, selectedLabel, toggleModule, onBlur, submit, confirmOpen, create }
 }

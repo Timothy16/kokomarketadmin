@@ -107,6 +107,11 @@ the fontSize tokens. `text-overline` must also get `uppercase`.
   Focus: 1.5px `border-g-500` + `shadow-focus`. Label `text-label text-ink`, 7px above. Field gap 16.
   Filled inputs stay grey `border-field` (green only on focus).
 - Status pill: `rounded-badge text-badge`, h 22, px 9 (`BaseTag`).
+- **Loading states are skeletons** (owner's decision, Nov 2026), never "Loading…" text or spinners in
+  place of content: `BaseSkeleton` (grey `bg-line` pulse, sized with classes) shaped like the real
+  rows/cards, plus one sr-only `role="status"` "Loading …". Load API data with `lazy: true` so pages
+  open at once and show the skeleton (the first full page load is still server-rendered with data).
+  Buttons keep their own `loading` state.
 - KPI card: `rounded-card`, padding 18×20, 1px `border-line`, no shadow.
 - Order card: `rounded-order`; new order adds `shadow-new-order`.
 - Panel: `rounded-panel`, padding 20×22.

@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import type { AdminAccount } from '~/composables/useAdminUsers'
 
-defineProps<{ admins: readonly AdminAccount[], loading?: boolean }>()
+const props = defineProps<{ admins: readonly AdminAccount[], loading?: boolean }>()
 defineEmits<{ edit: [admin: AdminAccount] }>()
+
+/** First load: skeleton rows. A reload after a change keeps the rows on screen. */
+const skeleton = computed(() => props.loading && !props.admins.length)
+const SKELETON_ROWS = 5
 </script>
 
 <!-- Desktop (xl): table. Smaller screens: one card per admin. -->
@@ -61,7 +65,45 @@ defineEmits<{ edit: [admin: AdminAccount] }>()
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody v-if="skeleton">
+          <tr
+            v-for="row in SKELETON_ROWS"
+            :key="row"
+            class="border-b border-line last:border-0"
+          >
+            <td class="h-[70px] py-3 pl-[22px] pr-3">
+              <div class="flex items-center gap-3">
+                <BaseSkeleton
+                  circle
+                  class="size-9 shrink-0"
+                />
+                <div class="min-w-0 flex-1">
+                  <BaseSkeleton class="h-4 w-3/5" />
+                  <BaseSkeleton class="mt-2 h-3 w-4/5" />
+                </div>
+              </div>
+            </td>
+            <td class="py-3 pr-3">
+              <BaseSkeleton class="h-[22px] w-24 rounded-badge" />
+            </td>
+            <td class="py-3 pr-4">
+              <div class="flex gap-2">
+                <BaseSkeleton class="h-[22px] w-20 rounded-badge" />
+                <BaseSkeleton class="h-[22px] w-28 rounded-badge" />
+              </div>
+            </td>
+            <td class="py-3 pr-3">
+              <BaseSkeleton class="h-4 w-20" />
+            </td>
+            <td class="py-3 pr-3">
+              <BaseSkeleton class="h-4 w-16" />
+            </td>
+            <td class="py-3 pr-[23px]">
+              <BaseSkeleton class="ml-auto h-4 w-8" />
+            </td>
+          </tr>
+        </tbody>
+        <tbody v-else>
           <tr
             v-for="admin in admins"
             :key="admin.id"
@@ -126,7 +168,41 @@ defineEmits<{ edit: [admin: AdminAccount] }>()
       </table>
     </div>
 
-    <ul class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:hidden">
+    <ul
+      v-if="skeleton"
+      class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:hidden"
+    >
+      <li
+        v-for="row in SKELETON_ROWS - 1"
+        :key="row"
+        class="rounded-card border border-line bg-surface p-4"
+      >
+        <div class="flex items-center gap-3">
+          <BaseSkeleton
+            circle
+            class="size-9 shrink-0"
+          />
+          <div class="min-w-0 flex-1">
+            <BaseSkeleton class="h-4 w-1/2" />
+            <BaseSkeleton class="mt-2 h-3 w-3/4" />
+          </div>
+          <BaseSkeleton class="h-[34px] w-14 rounded-row" />
+        </div>
+        <div class="mt-3 flex gap-1.5">
+          <BaseSkeleton class="h-[22px] w-24 rounded-badge" />
+          <BaseSkeleton class="h-[22px] w-20 rounded-badge" />
+        </div>
+        <div class="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
+          <BaseSkeleton class="h-4 w-20" />
+          <BaseSkeleton class="h-4 w-14" />
+        </div>
+      </li>
+    </ul>
+
+    <ul
+      v-else
+      class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:hidden"
+    >
       <li
         v-for="admin in admins"
         :key="admin.id"
@@ -182,11 +258,18 @@ defineEmits<{ edit: [admin: AdminAccount] }>()
     </ul>
 
     <p
-      v-if="!admins.length"
+      v-if="skeleton"
+      class="sr-only"
+      role="status"
+    >
+      Loading admins…
+    </p>
+    <p
+      v-else-if="!admins.length"
       class="rounded-card border border-line bg-surface px-5 py-10 text-center text-body text-soft"
       role="status"
     >
-      {{ loading ? 'Loading admins…' : 'No admins here.' }}
+      No admins here.
     </p>
   </div>
 </template>

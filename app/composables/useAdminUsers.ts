@@ -131,12 +131,12 @@ export function useAdminUsers() {
       if (cursor) seen.add(cursor)
     } while (cursor)
     return items.map(toAccount)
-  }, { default: () => [] as AdminAccount[] })
+  }, { default: () => [] as AdminAccount[], lazy: true })
 
   const bundles = useAsyncData('permission-bundles', async () => {
     const result = await api<PermissionBundle[]>('/admin/permission-bundles')
     return sortModules(result.map(bundle => bundle.key)).map(moduleInfo)
-  }, { default: () => [] as ModuleInfo[] })
+  }, { default: () => [] as ModuleInfo[], lazy: true })
 
   async function invite(body: AdminInviteBody): Promise<{ ok: true } | { ok: false, error: InviteError }> {
     try {

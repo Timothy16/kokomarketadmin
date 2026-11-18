@@ -39,8 +39,12 @@ const {
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <h2 class="flex items-baseline gap-2 leading-[normal]">
         <span class="text-[22px] font-extrabold tracking-[-0.03em] text-ink">Admins</span>
+        <BaseSkeleton
+          v-if="pending && !visibleAdmins.length"
+          class="h-4 w-16 self-center"
+        />
         <span
-          v-if="!error"
+          v-else-if="!error"
           class="text-[15px] text-soft"
         >{{ countLabel }}</span>
       </h2>

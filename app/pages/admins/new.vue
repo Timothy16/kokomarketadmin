@@ -6,7 +6,7 @@ definePageMeta({
 })
 useSeoMeta({ title: 'Add admin' })
 
-const { values, errors, pending, modules, modulesError, managerSelected, selectedLabel, toggleModule, onBlur, submit, confirmOpen, create }
+const { values, errors, pending, modules, modulesPending, modulesError, managerSelected, selectedLabel, toggleModule, onBlur, submit, confirmOpen, create }
   = useAddAdminForm()
 
 const FIELD_IDS = {
@@ -150,6 +150,18 @@ const onConfirm = async () => focusField(await create())
         role="group"
         aria-labelledby="modules-heading"
       >
+        <template v-if="modulesPending && !modules.length">
+          <AdminsModuleCardSkeleton
+            v-for="card in 6"
+            :key="card"
+          />
+          <p
+            class="sr-only"
+            role="status"
+          >
+            Loading modules…
+          </p>
+        </template>
         <AdminsModuleCard
           v-for="module in modules"
           :key="module.key"
