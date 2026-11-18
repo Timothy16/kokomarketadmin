@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'auth', middleware: 'first-login' })
+definePageMeta({ layout: 'auth', auth: false, middleware: 'first-login' })
 
 useSeoMeta({ title: 'Set your own password' })
 

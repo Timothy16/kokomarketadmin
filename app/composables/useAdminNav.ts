@@ -1,5 +1,3 @@
-import type { ModuleId } from '~/composables/useAdmins'
-
 export type AdminNavIcon
   = | 'overview' | 'live-orders' | 'riders' | 'customer-support' | 'problem-cases' | 'payments'
     | 'payouts' | 'vendors' | 'marketplace-settings' | 'approvals' | 'admin-management' | 'activity-log'
@@ -18,9 +16,14 @@ export interface AdminNavGroup {
   items: AdminNavItem[]
 }
 
+/**
+ * What an admin needs to see a link or open its pages: an API module key ("payouts"),
+ * a permission (contains a dot: "marketplace.settings.update"), or `everyone`.
+ */
+export type NavAccess = string
+
 interface NavDefinition extends Omit<AdminNavItem, 'badge'> {
-  /** Module the admin needs to see this link; `manager` = Super admin / Operations Managers only. */
-  access: ModuleId | 'manager' | 'everyone'
+  access: NavAccess
 }
 
 const GROUPS: { label?: string, items: NavDefinition[] }[] = [
@@ -28,25 +31,35 @@ const GROUPS: { label?: string, items: NavDefinition[] }[] = [
   {
     label: 'Modules',
     items: [
-      { label: 'Live orders', to: '/live-orders', icon: 'live-orders', access: 'live-orders' },
-      { label: 'Riders & logistics', to: '/riders', icon: 'riders', access: 'manager' },
-      { label: 'Customer support', to: '/customer-support', icon: 'customer-support', access: 'customer-support' },
-      { label: 'Problem cases', to: '/problem-cases', icon: 'problem-cases', access: 'problem-cases' },
+      { label: 'Live orders', to: '/live-orders', icon: 'live-orders', access: 'orders' },
+      { label: 'Riders & logistics', to: '/riders', icon: 'riders', access: 'logistics' },
+      { label: 'Customer support', to: '/customer-support', icon: 'customer-support', access: 'support' },
+      { label: 'Problem cases', to: '/problem-cases', icon: 'problem-cases', access: 'problem_cases' },
       { label: 'Payments & reports', to: '/payments', icon: 'payments', access: 'payments' },
       { label: 'Payouts & earnings', to: '/payouts', icon: 'payouts', access: 'payouts' },
       { label: 'Shops', to: '/shops', icon: 'vendors', access: 'vendors' },
-      { label: 'Marketplace settings', to: '/marketplace-settings', icon: 'marketplace-settings', access: 'marketplace-settings' },
+      { label: 'Marketplace settings', to: '/marketplace-settings', icon: 'marketplace-settings', access: 'marketplace.settings.update' },
     ],
   },
   {
     label: 'Admin',
     items: [
-      { label: 'Approvals', to: '/approvals', icon: 'approvals', access: 'manager' },
-      { label: 'Admin management', to: '/admins', icon: 'admin-management', access: 'manager' },
-      { label: 'Activity log', to: '/activity-log', icon: 'activity-log', access: 'manager' },
+      { label: 'Approvals', to: '/approvals', icon: 'approvals', access: 'approvals' },
+      { label: 'Admin management', to: '/admins', icon: 'admin-management', access: 'admin_management' },
+      { label: 'Activity log', to: '/activity-log', icon: 'activity-log', access: 'admin_management' },
     ],
   },
 ]
+
+// TODO: connect API. Marketplace settings and Activity log have no module key yet: a permission and admin_management for now.
+
+/** The access rule for a path ("/payouts/run" → "payouts"), or undefined for pages outside the sidebar. */
+export function navAccessFor(path: string): NavAccess | undefined {
+  const item = GROUPS.flatMap(group => group.items)
+    .filter(item => item.to !== '/' && (path === item.to || path.startsWith(`${item.to}/`)))
+    .sort((a, b) => b.to.length - a.to.length)[0]
+  return item?.access
+}
 
 /** Pages that are built; every other sidebar link opens a "Coming soon" placeholder. */
 const BUILT = ['/', '/live-orders', '/riders', '/customer-support', '/problem-cases', '/approvals', '/admins', '/activity-log', '/payments', '/payouts', '/shops', '/marketplace-settings']
@@ -58,20 +71,22 @@ export const PLACEHOLDER_SECTIONS: Record<string, string> = Object.fromEntries(
     .map(item => [item.to.slice(1), item.label]),
 )
 
+/** True when the admin may see a link / open its pages. */
+export function canAccess(access: NavAccess, admin: { can: (permission: string) => boolean, hasModule: (key: string) => boolean }) {
+  if (access === 'everyone') return true
+  return access.includes('.') ? admin.can(access) : admin.hasModule(access)
+}
+
 /**
  * Sidebar groups for the signed-in admin: Overview plus the modules they have.
- * TODO: connect API. Pages are not blocked yet; the server will enforce access.
  */
 export function useAdminNav() {
   const route = useRoute()
-  const { me } = useAdmins()
+  const { can, hasModule } = useAdminSession()
   const { waiting } = useApprovals()
   const { attention } = useLiveOrders()
 
-  const canSee = (access: NavDefinition['access']) => {
-    if (access === 'everyone' || isManager(me.value.role)) return true
-    return access !== 'manager' && me.value.modules.includes(access)
-  }
+  const canSee = (access: NavAccess) => canAccess(access, { can, hasModule })
 
   const badgeFor = (to: string): AdminNavItem['badge'] => {
     if (to === '/live-orders' && attention.value.length) return { count: attention.value.length, tone: 'danger', label: 'need attention' }

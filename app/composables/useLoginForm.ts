@@ -1,4 +1,4 @@
-import type { LogInError } from '~/composables/useAdminSession'
+import type { LogInError } from '#shared/types/admin-api'
 
 export interface LoginFields {
   email: string
@@ -12,6 +12,21 @@ const LOG_IN_ERRORS: Record<LogInError, string> = {
   'wrong-details': 'Wrong email or password.',
   'not-admin': 'This account can\'t use the admin dashboard.',
   'unavailable': 'We couldn\'t reach Koko Market. Try again in a minute.',
+  'expired': 'Your session ended. Log in again.',
+}
+
+/** Where to go after log in: the page the admin tried to open (this site only), else the dashboard. */
+function afterLogIn(callbackUrl: unknown) {
+  if (typeof callbackUrl !== 'string') return '/'
+  try {
+    const base = import.meta.client ? location.origin : 'http://local'
+    const url = new URL(callbackUrl, base)
+    const path = `${url.pathname}${url.search}`
+    return url.origin === base && !path.startsWith('/login') ? path : '/'
+  }
+  catch {
+    return '/'
+  }
 }
 
 function validateField(name: FieldName, values: LoginFields): string {
@@ -36,8 +51,8 @@ export function useLoginForm() {
   const submitted = ref(false)
   const pending = ref(false)
 
-  // Sent back here because the API could not be reached.
-  if (route.query.reason === 'unavailable') errors.password = LOG_IN_ERRORS.unavailable
+  // Sent back here because the session ended (refresh failed, or away for over an hour).
+  if (route.query.reason === 'expired') errors.password = LOG_IN_ERRORS.expired
 
   function validate(name: FieldName) {
     const message = validateField(name, values)
@@ -72,7 +87,7 @@ export function useLoginForm() {
         errors.password = LOG_IN_ERRORS[error ?? 'unavailable']
         return { ok: false, firstInvalid: 'password' }
       }
-      await navigateTo(user.mustSetPassword ? '/set-password' : '/')
+      await navigateTo(user.mustSetPassword ? '/set-password' : afterLogIn(route.query.callbackUrl))
       return { ok: true }
     }
     finally {

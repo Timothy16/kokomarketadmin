@@ -1,8 +1,8 @@
-// When the Supabase session ends (signed out in another tab, refresh token expired), go back to log in.
+// The server could not refresh the tokens (signed out elsewhere, or away for over an hour): log out.
 export default defineNuxtPlugin(() => {
-  const session = useSupabaseSession()
-  const route = useRoute()
-  watch(session, (value, old) => {
-    if (old && !value && route.meta.layout !== 'auth') navigateTo('/login')
+  const { data } = useAuth()
+  const { logOut } = useAdminSession()
+  watch(() => data.value?.error, (error) => {
+    if (error === 'RefreshAccessTokenError') logOut('expired')
   })
 })

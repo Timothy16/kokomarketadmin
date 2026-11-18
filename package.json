@@ -13,8 +13,9 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@nuxtjs/supabase": "^2.1.0",
+    "@sidebase/nuxt-auth": "~1.4.0",
     "h3": "^1.15.11",
+    "next-auth": "~4.21.1",
     "nuxt": "^4.6.4",
     "vue": "^3.5.45",
     "vue-router": "^5.4.0"
