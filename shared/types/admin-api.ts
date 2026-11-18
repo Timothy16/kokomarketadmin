@@ -68,3 +68,22 @@ export interface AdminInviteBody {
   roleKey: 'operations_manager' | 'team_admin'
   moduleKeys: string[]
 }
+
+/** PATCH /api/v1/admin/users/:id/status */
+export interface AdminStatusBody {
+  status: 'active' | 'suspended'
+  reason: string
+}
+
+/** PATCH /api/v1/admin/users/:id/role */
+export interface AdminRoleBody {
+  roleKey: 'operations_manager' | 'team_admin'
+}
+
+/** What PATCH …/status and …/role send back. */
+export interface AdminUserUpdate {
+  id: string
+  roleKey: string
+  status: string
+  version: number
+}

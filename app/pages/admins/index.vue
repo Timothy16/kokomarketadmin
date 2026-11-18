@@ -12,7 +12,17 @@ const {
   countLabel,
   drawerOpen,
   editing,
+  draftRole,
+  roleChanged,
+  canChange,
+  saving,
   openEdit,
+  toggleRole,
+  save,
+  reactivate,
+  confirmOpen,
+  confirming,
+  deactivate,
 } = useAdminManagement()
 </script>
 
@@ -67,8 +77,24 @@ const {
 
     <AdminsEditDrawer
       v-model:open="drawerOpen"
+      v-model:role="draftRole"
       :admin="editing"
       :modules="modules"
+      :can-change="canChange"
+      :role-changed="roleChanged"
+      :saving="saving"
+      @save="save"
+      @toggle-role="toggleRole"
+      @deactivate="confirmOpen = true"
+      @reactivate="reactivate"
+    />
+
+    <AdminsConfirm
+      v-model:open="confirmOpen"
+      kind="deactivate"
+      :first-name="editing?.firstName ?? ''"
+      :pending="confirming"
+      @confirm="deactivate"
     />
   </div>
 </template>

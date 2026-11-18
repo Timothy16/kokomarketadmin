@@ -1,19 +1,34 @@
 <script setup lang="ts">
+import type { AdminRole } from '~/composables/useAdmins'
 import type { AdminAccount, ModuleInfo } from '~/composables/useAdminUsers'
 
 /**
- * An admin's access. TODO: connect API. Changing modules or role, reset password, deactivate and
- * resend invite have no endpoints yet, so everything here is shown but turned off ("Coming soon").
+ * An admin's access. Role (saved with Save changes), deactivate and reactivate are connected.
+ * TODO: connect API. Modules, reset password and resend invite have no endpoints yet ("Coming soon").
  */
 const props = defineProps<{
   admin: AdminAccount | null
   /** The modules a Team admin can get (permission bundles). */
   modules: readonly ModuleInfo[]
+  /** False for the signed-in admin and the Super admin: role and status stay as they are. */
+  canChange: boolean
+  /** The role picked here and not saved yet changes Save changes from off to on. */
+  roleChanged: boolean
+  saving: boolean
+}>()
+
+const emit = defineEmits<{
+  save: []
+  toggleRole: []
+  deactivate: []
+  reactivate: []
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
+/** The role shown here: the admin's, or the one picked and not saved yet. */
+const role = defineModel<AdminRole>('role', { required: true })
 
-const manager = computed(() => !!props.admin && isManager(props.admin.role))
+const manager = computed(() => isManager(role.value))
 const isOn = (key: string) => manager.value || !!props.admin?.modules.includes(key)
 
 /** "a", "a and b", "a, b and c" */
@@ -60,7 +75,7 @@ const accessNote = computed(() => {
           <p class="mt-1 flex flex-wrap items-center gap-1.5 text-sm leading-[normal] text-soft">
             <span class="min-w-0 truncate">{{ admin.email }}</span>
             <span aria-hidden="true">·</span>
-            <AdminsRoleTag :role="admin.role" />
+            <AdminsRoleTag :role="role" />
           </p>
         </div>
       </div>
@@ -125,9 +140,6 @@ const accessNote = computed(() => {
           >
             Account
           </h3>
-          <BaseTag tone="warning">
-            Coming soon
-          </BaseTag>
         </div>
         <div class="mt-3 flex flex-col gap-2.5">
           <BaseButton
@@ -135,45 +147,60 @@ const accessNote = computed(() => {
             variant="light"
             size="md"
             block
-            disabled
+            :disabled="!canChange"
+            :loading="saving"
+            @click="emit('reactivate')"
           >
             <IconCheck :size="16" />
             Reactivate {{ admin.firstName }}
           </BaseButton>
           <template v-else>
-            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+            <div
+              class="grid grid-cols-1 gap-2.5"
+              :class="{ 'sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]': canChange }"
+            >
+              <!-- TODO: connect API (no endpoint yet). -->
+              <div class="relative grid">
+                <BaseButton
+                  variant="secondary"
+                  size="md"
+                  disabled
+                >
+                  <IconKey
+                    v-if="admin.status === 'active'"
+                    :size="16"
+                  />
+                  <IconRefresh
+                    v-else
+                    :size="16"
+                  />
+                  {{ admin.status === 'active' ? 'Reset password' : 'Resend invite' }}
+                </BaseButton>
+                <BaseTag
+                  tone="warning"
+                  class="absolute -top-2.5 right-2"
+                >
+                  Coming soon
+                </BaseTag>
+              </div>
               <BaseButton
-                v-if="admin.status === 'active'"
+                v-if="canChange"
                 variant="secondary"
                 size="md"
-                disabled
-              >
-                <IconKey :size="16" />
-                Reset password
-              </BaseButton>
-              <BaseButton
-                v-else
-                variant="secondary"
-                size="md"
-                disabled
-              >
-                <IconRefresh :size="16" />
-                Resend invite
-              </BaseButton>
-              <BaseButton
-                variant="secondary"
-                size="md"
-                disabled
+                :disabled="saving"
+                @click="emit('toggleRole')"
               >
                 <IconSliders :size="16" />
                 {{ manager ? 'Make Team admin' : 'Make Operations Manager' }}
               </BaseButton>
             </div>
             <BaseButton
+              v-if="canChange"
               variant="destructive-light"
               size="md"
               block
-              disabled
+              :disabled="saving"
+              @click="emit('deactivate')"
             >
               <IconBan :size="16" />
               Deactivate {{ admin.firstName }}
@@ -193,9 +220,11 @@ const accessNote = computed(() => {
       </BaseButton>
       <BaseButton
         class="flex-1"
-        disabled
+        :loading="saving && roleChanged"
+        :disabled="!roleChanged || !canChange"
+        @click="emit('save')"
       >
-        Save changes
+        {{ saving && roleChanged ? 'Saving…' : 'Save changes' }}
       </BaseButton>
     </template>
   </BaseDrawer>

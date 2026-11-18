@@ -1,4 +1,5 @@
-import type { AdminAccount } from '~/composables/useAdminUsers'
+import type { AdminRole } from '~/composables/useAdmins'
+import type { AdminAccount, AdminUpdateError } from '~/composables/useAdminUsers'
 
 export type AdminFilter = 'all' | 'active' | 'deactivated'
 
@@ -8,13 +9,29 @@ export const ADMIN_FILTERS: readonly { value: AdminFilter, label: string }[] = [
   { value: 'deactivated', label: 'Deactivated' },
 ]
 
+const UPDATE_ERRORS: Record<AdminUpdateError, string> = {
+  'forbidden': 'You don\'t have permission to change admins.',
+  'not-found': 'We couldn\'t find this admin. Refresh the page and try again.',
+  'conflict': 'Someone else just changed this admin. Open them again to see the latest.',
+  'invalid': 'Koko Market didn\'t accept this change.',
+  'unavailable': 'We couldn\'t reach Koko Market. Try again in a minute.',
+}
+
+/** Sent with PATCH …/status (the design has no reason field). */
+const STATUS_REASONS = {
+  active: 'Reactivated from Admin management',
+  suspended: 'Deactivated from Admin management',
+} as const
+
 /**
  * Admin management page: the admins from the API, the filter and the Edit drawer.
- * TODO: connect API. Editing access, reset password, deactivate and resend invite have no endpoints yet,
- * so the drawer only shows the admin's access ("Coming soon").
+ * Connected: deactivate / reactivate (PATCH …/status) and the role (PATCH …/role, saved with Save changes).
+ * TODO: connect API. Modules, reset password and resend invite have no endpoints yet ("Coming soon").
  */
 export function useAdminManagement() {
-  const { list, bundles } = useAdminUsers()
+  const { list, bundles, setStatus, setRole } = useAdminUsers()
+  const { user: me } = useAdminSession()
+  const { show: toast } = useToast()
   const admins = list.data
 
   // ——— List ———
@@ -28,11 +45,77 @@ export function useAdminManagement() {
 
   // ——— Edit drawer ———
   const drawerOpen = ref(false)
-  const editing = ref<AdminAccount | null>(null)
+  const editingId = ref<string | null>(null)
+  // From the list, so the drawer shows the change after the list reloads.
+  const editing = computed(() => admins.value.find(admin => admin.id === editingId.value) ?? null)
+  const draftRole = ref<AdminRole>('team-admin')
+  const saving = ref(false)
+
+  /** No one changes their own role or status, and the Super admin's stays as it is. */
+  const canChange = computed(() => !!editing.value && editing.value.id !== me.value?.id && editing.value.role !== 'super-admin')
 
   function openEdit(admin: AdminAccount) {
-    editing.value = admin
+    editingId.value = admin.id
+    draftRole.value = admin.role
     drawerOpen.value = true
+  }
+
+  /** "Make Operations Manager" / "Make Team admin": saved only with Save changes. */
+  function toggleRole() {
+    draftRole.value = draftRole.value === 'team-admin' ? 'operations-manager' : 'team-admin'
+  }
+
+  const roleChanged = computed(() => !!editing.value && draftRole.value !== editing.value.role)
+
+  async function save() {
+    const admin = editing.value
+    if (!admin || saving.value || !roleChanged.value || !canChange.value) return
+    saving.value = true
+    try {
+      const roleKey = draftRole.value === 'operations-manager' ? 'operations_manager' : 'team_admin'
+      const result = await setRole(admin.id, { roleKey })
+      if (!result.ok) return toast(UPDATE_ERRORS[result.error])
+      drawerOpen.value = false
+      toast(`${admin.firstName} is now ${roleKey === 'operations_manager' ? 'an Operations Manager' : 'a Team admin'}.`)
+    }
+    finally {
+      saving.value = false
+    }
+  }
+
+  async function reactivate() {
+    const admin = editing.value
+    if (!admin || saving.value || !canChange.value) return
+    saving.value = true
+    try {
+      const result = await setStatus(admin.id, { status: 'active', reason: STATUS_REASONS.active })
+      if (!result.ok) return toast(UPDATE_ERRORS[result.error])
+      drawerOpen.value = false
+      toast(`${admin.firstName} is active again.`)
+    }
+    finally {
+      saving.value = false
+    }
+  }
+
+  // ——— "Deactivate Brian?" ———
+  const confirmOpen = ref(false)
+  const confirming = ref(false)
+
+  async function deactivate() {
+    const admin = editing.value
+    if (!admin || confirming.value || !canChange.value) return
+    confirming.value = true
+    try {
+      const result = await setStatus(admin.id, { status: 'suspended', reason: STATUS_REASONS.suspended })
+      confirmOpen.value = false
+      if (!result.ok) return toast(UPDATE_ERRORS[result.error])
+      drawerOpen.value = false
+      toast(`${admin.firstName} is deactivated.`)
+    }
+    finally {
+      confirming.value = false
+    }
   }
 
   return {
@@ -45,6 +128,16 @@ export function useAdminManagement() {
     countLabel,
     drawerOpen,
     editing,
+    draftRole,
+    roleChanged,
+    canChange,
+    saving,
     openEdit,
+    toggleRole,
+    save,
+    reactivate,
+    confirmOpen,
+    confirming,
+    deactivate,
   }
 }

@@ -1,4 +1,4 @@
-import type { AdminInviteBody, AdminProfile, AdminUsersPage, PermissionBundle } from '#shared/types/admin-api'
+import type { AdminInviteBody, AdminProfile, AdminRoleBody, AdminStatusBody, AdminUserUpdate, AdminUsersPage, PermissionBundle } from '#shared/types/admin-api'
 import type { AdminRole, AvatarTone } from '~/composables/useAdmins'
 import type { AdminNavIcon } from '~/composables/useAdminNav'
 
@@ -91,6 +91,18 @@ export function toAccount(profile: AdminProfile): AdminAccount {
 /** "Invite sent" errors from the API, in words for the form. */
 export type InviteError = 'email-taken' | 'invalid' | 'unavailable' | 'forbidden'
 
+/** Why changing an admin's status or role failed. `conflict`: someone changed them at the same time. */
+export type AdminUpdateError = 'forbidden' | 'not-found' | 'conflict' | 'invalid' | 'unavailable'
+
+function updateError(error: unknown): AdminUpdateError {
+  const status = (error as { statusCode?: number })?.statusCode
+  if (status === 403) return 'forbidden'
+  if (status === 404) return 'not-found'
+  if (status === 409) return 'conflict'
+  if (status === 400 || status === 422) return 'invalid'
+  return 'unavailable'
+}
+
 /**
  * Admin accounts from the API: the list, the modules a Team admin can get, and invites.
  * Only admins with admin_management (the Super admin) can open these screens.
@@ -133,5 +145,23 @@ export function useAdminUsers() {
     }
   }
 
-  return { list, bundles, invite }
+  /** Runs a PATCH, then reloads the list so the table and drawer show the change. */
+  async function update(path: string, body: AdminStatusBody | AdminRoleBody): Promise<{ ok: true } | { ok: false, error: AdminUpdateError }> {
+    try {
+      await api<AdminUserUpdate>(path, { method: 'PATCH', body })
+    }
+    catch (error) {
+      return { ok: false, error: updateError(error) }
+    }
+    await list.refresh()
+    return { ok: true }
+  }
+
+  /** PATCH /admin/users/:id/status. `suspended` = "Deactivated" here: they can't log in. */
+  const setStatus = (id: string, body: AdminStatusBody) => update(`/admin/users/${encodeURIComponent(id)}/status`, body)
+
+  /** PATCH /admin/users/:id/role */
+  const setRole = (id: string, body: AdminRoleBody) => update(`/admin/users/${encodeURIComponent(id)}/role`, body)
+
+  return { list, bundles, invite, setStatus, setRole }
 }
