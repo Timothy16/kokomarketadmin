@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { Admin } from '~/composables/useAdmins'
+import type { AdminAccount } from '~/composables/useAdminUsers'
 
-defineProps<{ admins: readonly Admin[] }>()
-defineEmits<{ edit: [admin: Admin] }>()
+defineProps<{ admins: readonly AdminAccount[], loading?: boolean }>()
+defineEmits<{ edit: [admin: AdminAccount] }>()
 </script>
 
 <!-- Desktop (xl): table. Smaller screens: one card per admin. -->
@@ -51,7 +51,7 @@ defineEmits<{ edit: [admin: Admin] }>()
               scope="col"
               class="font-bold"
             >
-              Last active
+              Added
             </th>
             <th
               scope="col"
@@ -71,7 +71,6 @@ defineEmits<{ edit: [admin: Admin] }>()
               <div class="flex items-center gap-3">
                 <AdminAvatar
                   :name="admin.firstName"
-                  :src="admin.avatar"
                   :tone="admin.tone"
                 />
                 <div class="min-w-0">
@@ -82,7 +81,7 @@ defineEmits<{ edit: [admin: Admin] }>()
                     {{ fullName(admin) }}
                   </p>
                   <p class="mt-0.5 truncate text-table leading-[normal] text-soft">
-                    {{ admin.username }}
+                    {{ admin.email }}
                   </p>
                 </div>
               </div>
@@ -102,7 +101,7 @@ defineEmits<{ edit: [admin: Admin] }>()
               <AdminsStatus :status="admin.status" />
             </td>
             <td class="py-3 pr-3 text-sm leading-[normal] text-soft">
-              {{ formatLastActive(admin.lastActive) }}
+              {{ formatLastActive(admin.createdAt) }}
             </td>
             <td class="py-3 pr-[23px] text-right">
               <span
@@ -136,7 +135,6 @@ defineEmits<{ edit: [admin: Admin] }>()
         <div class="flex items-center gap-3">
           <AdminAvatar
             :name="admin.firstName"
-            :src="admin.avatar"
             :tone="admin.tone"
           />
           <div class="min-w-0 flex-1">
@@ -147,7 +145,7 @@ defineEmits<{ edit: [admin: Admin] }>()
               {{ fullName(admin) }}
             </h3>
             <p class="mt-0.5 truncate text-table leading-[normal] text-soft">
-              {{ admin.username }}
+              {{ admin.email }}
             </p>
           </div>
           <span
@@ -177,7 +175,7 @@ defineEmits<{ edit: [admin: Admin] }>()
         <div class="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
           <AdminsStatus :status="admin.status" />
           <span class="text-table text-soft">
-            <span class="sr-only">Last active: </span>{{ formatLastActive(admin.lastActive) }}
+            <span class="sr-only">Added: </span>{{ formatLastActive(admin.createdAt) }}
           </span>
         </div>
       </li>
@@ -186,8 +184,9 @@ defineEmits<{ edit: [admin: Admin] }>()
     <p
       v-if="!admins.length"
       class="rounded-card border border-line bg-surface px-5 py-10 text-center text-body text-soft"
+      role="status"
     >
-      No admins here.
+      {{ loading ? 'Loading admins…' : 'No admins here.' }}
     </p>
   </div>
 </template>

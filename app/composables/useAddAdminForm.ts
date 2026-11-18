@@ -1,36 +1,39 @@
 import type { Country } from '~/types/domain'
-import type { AdminRole, ModuleId } from '~/composables/useAdmins'
-import type { LoginDetails } from '~/composables/useAdminManagement'
+import type { AdminRole } from '~/composables/useAdmins'
+import type { InviteError } from '~/composables/useAdminUsers'
 
 interface AddAdminFields {
   firstName: string
   lastName: string
   email: string
+  /** TODO: connect API. The invite doesn't take a phone yet, so the field is turned off ("Coming soon"). */
   phone: string
   country: Country
   role: Exclude<AdminRole, 'super-admin'>
-  /** Team admin ticks. Kept when switching to Operations Manager and back. */
-  modules: ModuleId[]
+  /** Team admin ticks (API module keys). Kept when switching to Operations Manager and back. */
+  modules: string[]
 }
 
-type FieldName = 'firstName' | 'lastName' | 'email' | 'phone' | 'modules'
+type FieldName = 'firstName' | 'lastName' | 'email' | 'modules'
 type FieldErrors = Partial<Record<FieldName, string>>
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const PHONE_RE: Record<Country, RegExp> = {
-  Kenya: /^[17]\d{8}$/, // 712 345 678 / 110 345 678
-  Nigeria: /^[789][01]\d{8}$/, // 803 123 4567
+
+const INVITE_ERRORS: Record<InviteError, { field: FieldName, message: string }> = {
+  'email-taken': { field: 'email', message: 'An admin with this email already exists.' },
+  'invalid': { field: 'email', message: 'Koko Market didn\'t accept these details. Check the email and try again.' },
+  'forbidden': { field: 'modules', message: 'You don\'t have permission to add admins.' },
+  'unavailable': { field: 'modules', message: 'We couldn\'t reach Koko Market. Try again in a minute.' },
 }
 
-/** Digits only, without a leading 0: "0711 204 889" → "711204889". */
-const localDigits = (phone: string) => phone.replace(/\D/g, '').replace(/^0/, '')
-
 /**
- * Add admin form: fields, live username, validation and create.
+ * Add admin: fields, validation and the invite (POST /admin/invitations).
+ * The new admin gets an email with a link to set their password; it works for 1 hour.
  * Validates on submit, then live while the admin fixes the errors.
  */
 export function useAddAdminForm() {
-  const { admins, create } = useAdmins()
+  const { list, bundles, invite } = useAdminUsers()
+  const { show: toast } = useToast()
 
   const values = reactive<AddAdminFields>({
     firstName: '',
@@ -45,15 +48,13 @@ export function useAddAdminForm() {
   const submitted = ref(false)
   const pending = ref(false)
 
-  // TODO: connect API — the server confirms the username is free.
-  const username = computed(() => makeUsername(values.firstName, values.lastName))
   const managerSelected = computed(() => values.role === 'operations-manager')
   const selectedLabel = computed(() =>
     managerSelected.value ? 'All modules' : `${values.modules.length} selected`,
   )
 
-  function toggleModule(id: ModuleId, on: boolean) {
-    values.modules = on ? [...values.modules, id] : values.modules.filter(value => value !== id)
+  function toggleModule(key: string, on: boolean) {
+    values.modules = on ? [...values.modules, key] : values.modules.filter(value => value !== key)
   }
 
   function validateField(name: FieldName): string {
@@ -64,12 +65,7 @@ export function useAddAdminForm() {
         const email = values.email.trim().toLowerCase()
         if (!email) return 'Enter a work email.'
         if (!EMAIL_RE.test(email)) return 'Enter a valid email address.'
-        return admins.value.some(admin => admin.email === email) ? 'An admin with this email already exists.' : ''
-      }
-      case 'phone': {
-        const digits = localDigits(values.phone)
-        if (!digits) return 'Enter a phone number.'
-        return PHONE_RE[values.country].test(digits) ? '' : `Enter a valid ${values.country === 'Kenya' ? 'Kenyan' : 'Nigerian'} phone number.`
+        return list.data.value.some(admin => admin.email.toLowerCase() === email) ? 'An admin with this email already exists.' : ''
       }
       case 'modules':
         return managerSelected.value || values.modules.length ? '' : 'Tick at least 1 module.'
@@ -93,29 +89,32 @@ export function useAddAdminForm() {
     }
   })
 
-  const loginOpen = ref(false)
-  const login = ref<LoginDetails | null>(null)
-
   async function submit(): Promise<{ ok: boolean, firstInvalid?: FieldName }> {
     if (pending.value) return { ok: false }
     submitted.value = true
 
-    const fields: FieldName[] = ['firstName', 'lastName', 'email', 'phone', 'modules']
+    const fields: FieldName[] = ['firstName', 'lastName', 'email', 'modules']
     const invalid = fields.filter(name => !validate(name))
     if (invalid.length) return { ok: false, firstInvalid: invalid[0] }
 
     pending.value = true
     try {
-      login.value = await create({
-        firstName: values.firstName,
-        lastName: values.lastName,
-        email: values.email,
-        phone: localDigits(values.phone),
-        country: values.country,
-        role: values.role,
-        modules: [...values.modules],
+      const email = values.email.trim().toLowerCase()
+      const result = await invite({
+        email,
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim(),
+        roleKey: managerSelected.value ? 'operations_manager' : 'team_admin',
+        // Operations Managers get every module.
+        moduleKeys: managerSelected.value ? [] : [...values.modules],
       })
-      loginOpen.value = true
+      if (!result.ok) {
+        const { field, message } = INVITE_ERRORS[result.error]
+        errors[field] = message
+        return { ok: false, firstInvalid: field }
+      }
+      toast(`Invite sent to ${email}. The link works for 1 hour.`)
+      await navigateTo('/admins')
       return { ok: true }
     }
     finally {
@@ -123,5 +122,5 @@ export function useAddAdminForm() {
     }
   }
 
-  return { values, errors, pending, username, managerSelected, selectedLabel, toggleModule, onBlur, submit, loginOpen, login }
+  return { values, errors, pending, modules: bundles.data, modulesError: bundles.error, managerSelected, selectedLabel, toggleModule, onBlur, submit }
 }

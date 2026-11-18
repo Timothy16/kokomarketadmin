@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import type { AdminModule } from '~/composables/useAdmins'
+import type { ModuleInfo } from '~/composables/useAdminUsers'
 
 /**
  * A module the new admin can get. Ticked = green border on g-25.
- * `locked` (managers-only module for a Team admin): grey with a lock.
- * `forced` (Operations Manager): ticked and can't be changed.
+ * `locked`: grey with a lock. `forced` (Operations Manager): ticked and can't be changed.
  */
-const props = defineProps<{ module: AdminModule, locked: boolean, forced: boolean, describedBy?: string }>()
+const props = withDefaults(
+  defineProps<{ module: ModuleInfo, locked?: boolean, forced?: boolean, describedBy?: string }>(),
+  { locked: false, forced: false, describedBy: undefined },
+)
 const model = defineModel<boolean>({ default: false })
 
-const id = computed(() => `module-${props.module.id}`)
+const id = computed(() => `module-${props.module.key}`)
 const checked = computed(() => props.forced || model.value)
 </script>
 
@@ -28,7 +30,7 @@ const checked = computed(() => props.forced || model.value)
       aria-hidden="true"
     >
       <AdminNavIcon
-        :name="module.id"
+        :name="module.icon"
         :size="18"
       />
     </span>
@@ -38,6 +40,7 @@ const checked = computed(() => props.forced || model.value)
         :class="locked ? 'text-soft' : 'text-ink'"
       >{{ module.label }}</span>
       <span
+        v-if="module.description"
         :id="`${id}-description`"
         class="mt-1 block text-table leading-[1.3]"
         :class="locked ? 'text-faint' : 'text-soft'"
@@ -50,7 +53,7 @@ const checked = computed(() => props.forced || model.value)
         type="checkbox"
         :checked="checked"
         :disabled="locked || forced"
-        :aria-describedby="[`${id}-description`, describedBy].filter(Boolean).join(' ')"
+        :aria-describedby="[module.description ? `${id}-description` : '', describedBy].filter(Boolean).join(' ') || undefined"
         class="peer absolute inset-0 size-5 appearance-none rounded-badge border bg-surface transition-colors checked:border-primary checked:bg-primary focus-visible:outline-none disabled:cursor-not-allowed"
         :class="[locked ? 'opacity-0' : 'border-field', forced ? 'cursor-not-allowed' : 'cursor-pointer']"
         @change="model = ($event.target as HTMLInputElement).checked"

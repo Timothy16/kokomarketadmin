@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import type { AdminStatus } from '~/composables/useAdmins'
+import type { AdminAccountStatus } from '~/composables/useAdminUsers'
 
-defineProps<{ status: AdminStatus }>()
+defineProps<{ status: AdminAccountStatus }>()
 
 const STATUS = {
-  active: { label: 'Active', dot: 'bg-success', text: 'text-ink' },
-  invited: { label: 'Hasn\'t logged in', dot: 'bg-warning-solid', text: 'text-ink' },
-  deactivated: { label: 'Deactivated', dot: 'bg-faint', text: 'text-soft' },
+  'active': { label: 'Active', dot: 'bg-success', text: 'text-ink' },
+  'invite-sent': { label: 'Invite sent', dot: 'bg-warning-solid', text: 'text-ink' },
+  'invite-expired': { label: 'Invite expired', dot: 'bg-danger-solid', text: 'text-ink' },
+  'deactivated': { label: 'Deactivated', dot: 'bg-faint', text: 'text-soft' },
 } as const
 </script>
 

@@ -39,7 +39,7 @@ function validateField(name: FieldName, values: LoginFields): string {
 }
 
 /**
- * Admin login form: state, validation and submission (Supabase email + password, then the admin profile).
+ * Admin login form: state, validation and submission (email + password through server/api/auth).
  * Validates on submit, then on blur and while typing once the user has tried to submit.
  */
 export function useLoginForm() {
@@ -87,7 +87,7 @@ export function useLoginForm() {
         errors.password = LOG_IN_ERRORS[error ?? 'unavailable']
         return { ok: false, firstInvalid: 'password' }
       }
-      await navigateTo(user.mustSetPassword ? '/set-password' : afterLogIn(route.query.callbackUrl))
+      await navigateTo(afterLogIn(route.query.callbackUrl))
       return { ok: true }
     }
     finally {

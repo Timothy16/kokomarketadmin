@@ -11,8 +11,6 @@ export interface AdminUser {
   permissions: string[]
   /** API module keys, e.g. "orders", "payouts", "admin_management". */
   moduleKeys: string[]
-  /** True after an Operations Manager creates or resets the account: the given password only works once. */
-  mustSetPassword: boolean
 }
 
 /**
@@ -26,8 +24,7 @@ export function useAdminSession() {
     const admin = data.value?.admin
     if (status.value !== 'authenticated' || !admin || data.value?.error) return null
     const { id, email, phone, firstName, lastName, roleKey, permissions, moduleKeys } = admin
-    // TODO: connect API. The API does not say yet whether the password is a one-time one.
-    return { id, email, phone, firstName, lastName, roleKey, permissions, moduleKeys, mustSetPassword: false }
+    return { id, email, phone, firstName, lastName, roleKey, permissions, moduleKeys }
   })
 
   /** e.g. can('payouts.release') */
@@ -49,14 +46,10 @@ export function useAdminSession() {
     }
   }
 
-  async function setPassword(_newPassword: string) {
-    // TODO: connect API. No change-password endpoint yet (super admin login only for now).
-  }
-
   /** Ends the session here and on the API, then shows the login screen. */
   async function logOut(reason?: Extract<LogInError, 'expired'>) {
     await signOut({ callbackUrl: reason ? `/login?reason=${reason}` : '/login' })
   }
 
-  return { user, status, can, hasModule, logIn, setPassword, logOut }
+  return { user, status, can, hasModule, logIn, logOut }
 }

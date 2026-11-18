@@ -1,13 +1,26 @@
-/** GET /api/v1/admin/me */
+/** The invite emailed to a new admin. It lasts 1 hour. */
+export interface AdminInvitation {
+  id: string
+  adminUserId: string
+  /** "pending", "accepted" or "expired" */
+  /** "active", "invited"… */
+  status: string
+  version: number
+  expiresAt: string
+  deliveryState: string
+}
+
+/** GET /api/v1/admin/me, GET /admin/users/:id, and each item of GET /admin/users */
 export interface AdminProfile {
   id: string
   email: string
   firstName: string
   lastName: string
   phone: string | null
-  invitation: unknown
-  /** e.g. "super_admin" */
+  invitation: AdminInvitation | null
+  /** "super_admin", "operations_manager" or "team_admin" */
   roleKey: string
+  /** "active", "invited"… */
   status: string
   version: number
   createdAt: string
@@ -34,3 +47,24 @@ export interface AdminAuthResponse {
 
 /** Why a log in or session failed. Sent from the auth server to the login screen. */
 export type LogInError = 'wrong-details' | 'not-admin' | 'unavailable' | 'expired'
+
+/** GET /api/v1/admin/users (?cursor= for the next page) */
+export interface AdminUsersPage {
+  items: AdminProfile[]
+  nextCursor: string | null
+}
+
+/** GET /api/v1/admin/permission-bundles: the modules a Team admin can be given. */
+export interface PermissionBundle {
+  key: string
+  permissions: string[]
+}
+
+/** POST /api/v1/admin/invitations. Operations Managers get every module, so their moduleKeys are []. */
+export interface AdminInviteBody {
+  email: string
+  firstName: string
+  lastName: string
+  roleKey: 'operations_manager' | 'team_admin'
+  moduleKeys: string[]
+}

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'auth', auth: false, middleware: 'first-login' })
+// Opened from the invite email: the person has no session yet.
+definePageMeta({ layout: 'auth', auth: false })
 
 useSeoMeta({ title: 'Set your own password' })
 
-const { user } = useAdminSession()
-const { values, errors, rules, pending, onBlur, submit } = useSetPasswordForm()
+const { values, errors, rules, pending, link, email, onBlur, submit } = useSetPasswordForm()
 
 const passwordField = ref<{ focus: () => void } | null>(null)
 const confirmField = ref<{ focus: () => void } | null>(null)
@@ -41,11 +41,33 @@ async function onSubmit() {
         <h1 class="mt-3 text-h2 leading-[1.12] text-ink sm:text-h1 sm:leading-[1.12]">
           Set your own password
         </h1>
-        <p class="mt-2 text-body text-soft">
-          Hi {{ user?.firstName }}. The password you were given only works once. Choose a new one to continue.
+        <p
+          v-if="link === 'expired'"
+          class="mt-2 text-body text-soft"
+          role="alert"
+        >
+          This link has expired. Ask your Super admin for a new invite.
+        </p>
+        <p
+          v-else
+          class="mt-2 text-body text-soft"
+        >
+          Choose a password<template v-if="email">
+            for <span class="font-semibold text-ink">{{ email }}</span>
+          </template> to finish setting up your account. You'll use it with your email to log in.
         </p>
 
+        <BaseButton
+          v-if="link === 'expired'"
+          class="mt-7"
+          variant="secondary"
+          to="/login"
+          block
+        >
+          Go to log in
+        </BaseButton>
         <form
+          v-else
           class="mt-7"
           novalidate
           @submit.prevent="onSubmit"
@@ -89,7 +111,7 @@ async function onSubmit() {
           <BaseButton
             class="mt-4"
             type="submit"
-            :loading="pending"
+            :loading="pending || link === 'checking'"
             block
           >
             {{ pending ? 'Saving…' : 'Save and continue' }}

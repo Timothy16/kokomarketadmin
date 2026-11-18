@@ -1,0 +1,137 @@
+import type { AdminInviteBody, AdminProfile, AdminUsersPage, PermissionBundle } from '#shared/types/admin-api'
+import type { AdminRole, AvatarTone } from '~/composables/useAdmins'
+import type { AdminNavIcon } from '~/composables/useAdminNav'
+
+/** `invite-sent`: waiting for them to set a password. `invite-expired`: the 1-hour link ran out. */
+export type AdminAccountStatus = 'active' | 'invite-sent' | 'invite-expired' | 'deactivated'
+
+/** An admin from GET /admin/users, ready for the screens. */
+export interface AdminAccount {
+  id: string
+  firstName: string
+  lastName: string
+  email: string
+  role: AdminRole
+  /** API module keys, e.g. "orders", "support". */
+  modules: string[]
+  status: AdminAccountStatus
+  createdAt: string
+  tone: AvatarTone
+}
+
+export interface ModuleInfo {
+  key: string
+  label: string
+  /** Lower-case name for sentences: "Judit can see live orders and payments." */
+  shortName: string
+  description: string
+  icon: AdminNavIcon
+}
+
+/** How the app names the API's module keys (same names as the sidebar). */
+const MODULES: Record<string, Omit<ModuleInfo, 'key'>> = {
+  orders: { label: 'Live orders', shortName: 'live orders', description: 'Watch every order, chase shops, step in', icon: 'live-orders' },
+  logistics: { label: 'Riders & logistics', shortName: 'riders', description: 'Riders, live deliveries and ride history', icon: 'riders' },
+  support: { label: 'Customer support', shortName: 'customer support', description: 'Look up customers, calls and requests', icon: 'customer-support' },
+  problem_cases: { label: 'Problem cases', shortName: 'problem cases', description: 'Customer reports and decisions', icon: 'problem-cases' },
+  payments: { label: 'Payments & reports', shortName: 'payments', description: 'All payments, errors, refunds, exports', icon: 'payments' },
+  payouts: { label: 'Payouts & earnings', shortName: 'payouts', description: 'Shop balances and payout runs', icon: 'payouts' },
+  vendors: { label: 'Shops', shortName: 'shops', description: 'Applications, documents, stores, menus', icon: 'vendors' },
+  approvals: { label: 'Approvals', shortName: 'approvals', description: 'Big actions waiting for a manager', icon: 'approvals' },
+  admin_management: { label: 'Admin management', shortName: 'admin management', description: 'Invite admins and set their access', icon: 'admin-management' },
+}
+
+/** Sidebar order, so chips and cards always read the same way. */
+const ORDER = Object.keys(MODULES)
+
+export function moduleInfo(key: string): ModuleInfo {
+  const known = MODULES[key]
+  if (known) return { key, ...known }
+  // A module the API added after this app: show its key in words.
+  const label = key.replace(/_/g, ' ').replace(/^./, letter => letter.toUpperCase())
+  return { key, label, shortName: label.toLowerCase(), description: '', icon: 'overview' }
+}
+
+export const sortModules = (keys: readonly string[]) =>
+  [...keys].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99))
+
+const ROLES: Record<string, AdminRole> = { super_admin: 'super-admin', operations_manager: 'operations-manager', team_admin: 'team-admin' }
+const TONES: AvatarTone[] = ['purple', 'blue', 'red', 'green', 'amber']
+
+function statusOf(profile: AdminProfile): AdminAccountStatus {
+  if (profile.status === 'active') return 'active'
+  if (profile.status === 'invited') {
+    const invite = profile.invitation
+    const expired = !invite || invite.status === 'expired' || new Date(invite.expiresAt).getTime() <= Date.now()
+    return expired ? 'invite-expired' : 'invite-sent'
+  }
+  return 'deactivated'
+}
+
+export function toAccount(profile: AdminProfile): AdminAccount {
+  const role = ROLES[profile.roleKey] ?? 'team-admin'
+  // A pending Team admin has no moduleKeys yet; what they were given is in individualPermissions.
+  const modules = profile.moduleKeys.length
+    ? profile.moduleKeys
+    : [...new Set(profile.individualPermissions.map(permission => permission.split('.')[0]!))]
+  const hash = [...profile.id].reduce((sum, char) => sum + char.charCodeAt(0), 0)
+  return {
+    id: profile.id,
+    firstName: profile.firstName,
+    lastName: profile.lastName,
+    email: profile.email,
+    role,
+    modules: sortModules(modules),
+    status: statusOf(profile),
+    createdAt: profile.createdAt,
+    tone: TONES[hash % TONES.length]!,
+  }
+}
+
+/** "Invite sent" errors from the API, in words for the form. */
+export type InviteError = 'email-taken' | 'invalid' | 'unavailable' | 'forbidden'
+
+/**
+ * Admin accounts from the API: the list, the modules a Team admin can get, and invites.
+ * Only admins with admin_management (the Super admin) can open these screens.
+ */
+export function useAdminUsers() {
+  const api = useApi()
+
+  const list = useAsyncData('admin-users', async () => {
+    const items: AdminProfile[] = []
+    let cursor: string | null = null
+    // Every page; the cursor guard stops a loop if the API ever repeats one.
+    const seen = new Set<string>()
+    do {
+      const page: AdminUsersPage = await api<AdminUsersPage>('/admin/users', { query: { limit: 100, ...(cursor ? { cursor } : {}) } })
+      items.push(...page.items)
+      cursor = page.nextCursor && !seen.has(page.nextCursor) ? page.nextCursor : null
+      if (cursor) seen.add(cursor)
+    } while (cursor)
+    return items.map(toAccount)
+  }, { default: () => [] as AdminAccount[] })
+
+  const bundles = useAsyncData('permission-bundles', async () => {
+    const result = await api<PermissionBundle[]>('/admin/permission-bundles')
+    return sortModules(result.map(bundle => bundle.key)).map(moduleInfo)
+  }, { default: () => [] as ModuleInfo[] })
+
+  async function invite(body: AdminInviteBody): Promise<{ ok: true } | { ok: false, error: InviteError }> {
+    try {
+      await api('/admin/invitations', { method: 'POST', body })
+      // The list shows them as "Invite sent" next time it opens.
+      clearNuxtData('admin-users')
+      return { ok: true }
+    }
+    catch (error) {
+      const status = (error as { statusCode?: number })?.statusCode
+      if (status === 409) return { ok: false, error: 'email-taken' }
+      if (status === 400 || status === 422) return { ok: false, error: 'invalid' }
+      if (status === 403) return { ok: false, error: 'forbidden' }
+      return { ok: false, error: 'unavailable' }
+    }
+  }
+
+  return { list, bundles, invite }
+}

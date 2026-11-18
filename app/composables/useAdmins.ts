@@ -16,30 +16,8 @@ export type ModuleId
     | 'marketplace-settings'
     | 'admin-management'
 
-export interface AdminModule {
-  id: ModuleId
-  label: string
-  /** Lower-case name for sentences: "Brian can see payments and problem cases." */
-  shortName: string
-  description: string
-  /** Only Super admin and Operations Managers get it; Team admins can't tick it. */
-  managersOnly: boolean
-}
-
-export const ADMIN_MODULES: readonly AdminModule[] = [
-  { id: 'live-orders', label: 'Live orders', shortName: 'live orders', description: 'Watch every order, chase shops, step in', managersOnly: false },
-  { id: 'customer-support', label: 'Customer support', shortName: 'customer support', description: 'Look up customers, calls and requests', managersOnly: false },
-  { id: 'problem-cases', label: 'Problem cases', shortName: 'problem cases', description: 'Customer reports and decisions', managersOnly: false },
-  { id: 'payments', label: 'Payments & reports', shortName: 'payments', description: 'All payments, errors, refunds, exports', managersOnly: false },
-  { id: 'payouts', label: 'Payouts & earnings', shortName: 'payouts', description: 'Shop balances and payout runs', managersOnly: false },
-  { id: 'vendors', label: 'Shops', shortName: 'shops', description: 'Applications, documents, stores, menus', managersOnly: false },
-  { id: 'marketplace-settings', label: 'Marketplace settings', shortName: 'marketplace settings', description: 'Super admin and Operations Managers only', managersOnly: true },
-  { id: 'admin-management', label: 'Admin management', shortName: 'admin management', description: 'Super admin and Operations Managers only', managersOnly: true },
-]
-
-/** Modules a Team admin can be given (the Edit drawer lists these). */
-export const TEAM_MODULES = ADMIN_MODULES.filter(module => !module.managersOnly)
-export const ALL_MODULE_IDS = ADMIN_MODULES.map(module => module.id)
+/** Sample-data modules (the API's module keys live in useAdminUsers). */
+export const ALL_MODULE_IDS: ModuleId[] = ['live-orders', 'customer-support', 'problem-cases', 'payments', 'payouts', 'vendors', 'marketplace-settings', 'admin-management']
 
 export const ROLE_LABELS: Record<AdminRole, string> = {
   'super-admin': 'Super admin',
@@ -65,16 +43,6 @@ export interface Admin {
   tone: AvatarTone
 }
 
-export interface NewAdmin {
-  firstName: string
-  lastName: string
-  email: string
-  phone: string
-  country: Country
-  role: Exclude<AdminRole, 'super-admin'>
-  modules: ModuleId[]
-}
-
 /** API role keys ("super_admin") to the app's roles. Anything else is a Team admin. */
 const ROLE_FROM_API: Record<string, AdminRole> = { super_admin: 'super-admin', operations_manager: 'operations-manager' }
 /** API module keys to the app's modules. */
@@ -89,36 +57,6 @@ const MODULE_FROM_API: Record<string, ModuleId> = {
 
 export const fullName = (admin: Pick<Admin, 'firstName' | 'lastName'>) => `${admin.firstName} ${admin.lastName}`
 export const isManager = (role: AdminRole) => role !== 'team-admin'
-
-/** "Live orders", "Payments & reports, Problem cases" or "All modules". */
-export function accessLabel(role: AdminRole, modules: readonly ModuleId[]) {
-  if (isManager(role)) return 'All modules'
-  return ADMIN_MODULES.filter(module => modules.includes(module.id)).map(module => module.label).join(', ')
-}
-
-/** "kevin.otieno". TODO: connect API — the server makes the final username. */
-export function makeUsername(firstName: string, lastName: string) {
-  const part = (value: string) =>
-    value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '')
-  const first = part(firstName)
-  const last = part(lastName)
-  return first && last ? `${first}.${last}` : ''
-}
-
-/** 12 characters with a capital, a number and a symbol; no look-alike characters (0/O, 1/l/I). */
-export function makeTemporaryPassword() {
-  // TODO: connect API — the server creates the temporary password.
-  const sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '!#@$%&*?']
-  const all = sets.join('')
-  const random = (max: number) => crypto.getRandomValues(new Uint32Array(1))[0]! % max
-  const chars = sets.map(set => set[random(set.length)]!)
-  while (chars.length < 12) chars.push(all[random(all.length)]!)
-  for (let i = chars.length - 1; i > 0; i--) {
-    const j = random(i + 1)
-    ;[chars[i], chars[j]] = [chars[j]!, chars[i]!]
-  }
-  return chars.join('')
-}
 
 // ——— Sample data ———
 
@@ -146,12 +84,9 @@ function sampleAdmins(): Admin[] {
   ]
 }
 
-const TONES: AvatarTone[] = ['purple', 'blue', 'red', 'green', 'amber']
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
-
 /**
- * Admin accounts: list, create, change access, reset password, deactivate.
- * State is shared with useState, so the server render and the browser agree.
+ * The signed-in admin (`me`) and the sample team that other screens still use for names
+ * ("Asked by Brian Mutua"). Admin management itself uses the API (useAdminUsers).
  */
 export function useAdmins() {
   // TODO: connect API. Sample admins from the design.
@@ -179,55 +114,7 @@ export function useAdmins() {
     }
   })
 
-  const byId = (id: string) => admins.value.find(admin => admin.id === id)
-
-  function update(id: string, change: Partial<Admin>) {
-    admins.value = admins.value.map(admin => (admin.id === id ? { ...admin, ...change } : admin))
-  }
-
-  /** Returns the new admin and the one-time password to share with them. */
-  async function create(input: NewAdmin) {
-    // TODO: connect API, e.g. $fetch('/api/admin/admins', { method: 'POST', body: input })
-    await wait(700)
-    const admin: Admin = {
-      ...input,
-      id: `a${Date.now()}`,
-      firstName: input.firstName.trim(),
-      lastName: input.lastName.trim(),
-      email: input.email.trim().toLowerCase(),
-      username: makeUsername(input.firstName, input.lastName),
-      modules: isManager(input.role) ? [...ALL_MODULE_IDS] : input.modules,
-      status: 'invited',
-      lastActive: null,
-      tone: TONES[admins.value.length % TONES.length]!,
-    }
-    admins.value = [...admins.value, admin]
-    return { admin, password: makeTemporaryPassword() }
-  }
-
-  async function saveAccess(id: string, role: AdminRole, modules: ModuleId[]) {
-    // TODO: connect API, e.g. $fetch(`/api/admin/admins/${id}`, { method: 'PATCH', body: { role, modules } })
-    await wait(500)
-    update(id, { role, modules: isManager(role) ? [...ALL_MODULE_IDS] : modules })
-  }
-
-  /** The old password stops working; the admin must set a new one on their next log in. */
-  async function resetPassword(id: string) {
-    // TODO: connect API, e.g. $fetch(`/api/admin/admins/${id}/reset-password`, { method: 'POST' })
-    await wait(500)
-    update(id, { status: 'invited' })
-    return makeTemporaryPassword()
-  }
-
-  async function setActive(id: string, active: boolean) {
-    // TODO: connect API, e.g. $fetch(`/api/admin/admins/${id}`, { method: 'PATCH', body: { active } })
-    await wait(400)
-    const admin = byId(id)
-    if (!admin) return
-    update(id, { status: active ? (admin.lastActive ? 'active' : 'invited') : 'deactivated' })
-  }
-
-  return { admins, me, byId, create, saveAccess, resetPassword, setActive }
+  return { admins, me }
 }
 
 /** "Now", "Today, 9:12 AM", "Yesterday", "12 Oct" or "—", in Nairobi time. */

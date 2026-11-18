@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import type { AdminRole, ModuleId } from '~/composables/useAdmins'
+import type { AdminRole } from '~/composables/useAdmins'
 
-const props = defineProps<{ role: AdminRole, modules: readonly ModuleId[] }>()
+/** `modules`: API module keys. Managers always show "All modules". */
+const props = defineProps<{ role: AdminRole, modules: readonly string[] }>()
 
-const labels = computed(() => ADMIN_MODULES.filter(module => props.modules.includes(module.id)).map(module => module.label))
+const labels = computed(() => props.modules.map(key => moduleInfo(key).label))
 </script>
 
 <template>

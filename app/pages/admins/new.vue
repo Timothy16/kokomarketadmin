@@ -6,20 +6,20 @@ definePageMeta({
 })
 useSeoMeta({ title: 'Add admin' })
 
-const { values, errors, pending, username, managerSelected, selectedLabel, toggleModule, onBlur, submit, loginOpen, login }
+const { values, errors, pending, modules, modulesError, managerSelected, selectedLabel, toggleModule, onBlur, submit }
   = useAddAdminForm()
 
 const FIELD_IDS = {
   firstName: 'admin-first-name',
   lastName: 'admin-last-name',
   email: 'admin-email',
-  phone: 'admin-phone',
-  modules: 'module-live-orders',
 } as const
 
 async function onSubmit() {
   const result = await submit()
-  if (result.firstInvalid) document.getElementById(FIELD_IDS[result.firstInvalid])?.focus()
+  if (!result.firstInvalid) return
+  const id = result.firstInvalid === 'modules' ? `module-${modules.value[0]?.key}` : FIELD_IDS[result.firstInvalid]
+  document.getElementById(id)?.focus()
 }
 </script>
 
@@ -73,18 +73,29 @@ async function onSubmit() {
           :error="errors.email"
           @blur="onBlur('email')"
         />
-        <BasePhoneInput
-          :id="FIELD_IDS.phone"
-          v-model="values.phone"
-          v-model:country="values.country"
-          label="Phone"
-          :countries="['Kenya', 'Nigeria']"
-          autocomplete="off"
-          compact
-          :error="errors.phone"
-          @blur="onBlur('phone')"
-        />
-        <AdminsUsernameField :username="username" />
+        <!-- TODO: connect API. The invite doesn't take a phone yet. -->
+        <fieldset
+          class="relative min-w-0"
+          disabled
+        >
+          <BaseTag
+            tone="warning"
+            class="absolute right-0 top-[-3px]"
+          >
+            Coming soon
+          </BaseTag>
+          <div class="opacity-60">
+            <BasePhoneInput
+              id="admin-phone"
+              v-model="values.phone"
+              v-model:country="values.country"
+              label="Phone"
+              :countries="['Kenya', 'Nigeria']"
+              autocomplete="off"
+              compact
+            />
+          </div>
+        </fieldset>
       </div>
 
       <fieldset class="mt-6">
@@ -97,7 +108,7 @@ async function onSubmit() {
             name="admin-role"
             value="operations-manager"
             title="Operations Manager"
-            description="Every module, plus Admin management and Approvals."
+            description="Every module, plus Approvals and Marketplace settings."
           />
           <AdminsRoleOption
             v-model="values.role"
@@ -137,16 +148,22 @@ async function onSubmit() {
         aria-labelledby="modules-heading"
       >
         <AdminsModuleCard
-          v-for="module in ADMIN_MODULES"
-          :key="module.id"
-          :model-value="values.modules.includes(module.id)"
+          v-for="module in modules"
+          :key="module.key"
+          :model-value="values.modules.includes(module.key)"
           :module="module"
-          :locked="module.managersOnly && !managerSelected"
           :forced="managerSelected"
           :described-by="errors.modules ? 'modules-error' : undefined"
-          @update:model-value="toggleModule(module.id, $event)"
+          @update:model-value="toggleModule(module.key, $event)"
         />
       </div>
+      <p
+        v-if="modulesError"
+        class="mt-3 text-body text-soft"
+        role="alert"
+      >
+        We couldn't load the modules. Reload the page to try again.
+      </p>
 
       <AdminsNote
         v-if="!managerSelected"
@@ -173,11 +190,5 @@ async function onSubmit() {
         </BaseButton>
       </div>
     </section>
-
-    <AdminsLoginReady
-      v-model:open="loginOpen"
-      :login="login"
-      @done="navigateTo('/admins')"
-    />
   </form>
 </template>

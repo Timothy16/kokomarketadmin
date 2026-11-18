@@ -3,26 +3,16 @@ definePageMeta({ adminTitle: 'Admin management' })
 useSeoMeta({ title: 'Admin management' })
 
 const {
-  me,
+  pending,
+  error,
+  refresh,
+  modules,
   filter,
   visibleAdmins,
   countLabel,
   drawerOpen,
   editing,
-  draftRole,
-  draftModules,
-  saving,
   openEdit,
-  toggleRole,
-  save,
-  reactivate,
-  confirmOpen,
-  confirmKind,
-  confirming,
-  askConfirm,
-  runConfirm,
-  loginOpen,
-  login,
 } = useAdminManagement()
 </script>
 
@@ -31,7 +21,10 @@ const {
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <h2 class="flex items-baseline gap-2 leading-[normal]">
         <span class="text-[22px] font-extrabold tracking-[-0.03em] text-ink">Admins</span>
-        <span class="text-[15px] text-soft">{{ countLabel }}</span>
+        <span
+          v-if="!error"
+          class="text-[15px] text-soft"
+        >{{ countLabel }}</span>
       </h2>
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
         <AdminsFilter v-model="filter" />
@@ -46,37 +39,36 @@ const {
       </div>
     </div>
 
+    <div
+      v-if="error"
+      class="mt-4 flex flex-col items-center gap-4 rounded-card border border-line bg-surface px-5 py-10 text-center"
+      role="alert"
+    >
+      <p class="text-body text-soft">
+        {{ apiErrorMessage(error) }}
+      </p>
+      <BaseButton
+        variant="secondary"
+        size="md"
+        :loading="pending"
+        @click="refresh()"
+      >
+        Try again
+      </BaseButton>
+    </div>
+
     <AdminsTable
+      v-else
       class="mt-4"
       :admins="visibleAdmins"
+      :loading="pending"
       @edit="openEdit"
     />
 
     <AdminsEditDrawer
       v-model:open="drawerOpen"
-      v-model:role="draftRole"
-      v-model:modules="draftModules"
       :admin="editing"
-      :is-self="editing?.id === me.id"
-      :saving="saving"
-      @save="save"
-      @toggle-role="toggleRole"
-      @reset="askConfirm('reset')"
-      @deactivate="askConfirm('deactivate')"
-      @reactivate="reactivate"
-    />
-
-    <AdminsConfirm
-      v-model:open="confirmOpen"
-      :kind="confirmKind"
-      :first-name="editing?.firstName ?? ''"
-      :pending="confirming"
-      @confirm="runConfirm"
-    />
-
-    <AdminsLoginReady
-      v-model:open="loginOpen"
-      :login="login"
+      :modules="modules"
     />
   </div>
 </template>
