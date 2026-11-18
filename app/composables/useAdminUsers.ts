@@ -1,4 +1,4 @@
-import type { AdminInviteBody, AdminProfile, AdminRoleBody, AdminStatusBody, AdminUserUpdate, AdminUsersPage, PermissionBundle } from '#shared/types/admin-api'
+import type { AdminInviteBody, AdminPermissionsBody, AdminProfile, AdminRoleBody, AdminStatusBody, AdminUsersPage, PermissionBundle } from '#shared/types/admin-api'
 import type { AdminRole, AvatarTone } from '~/composables/useAdmins'
 import type { AdminNavIcon } from '~/composables/useAdminNav'
 
@@ -14,6 +14,8 @@ export interface AdminAccount {
   role: AdminRole
   /** API module keys, e.g. "orders", "support". */
   modules: string[]
+  /** Modules given to this admin personally (from individualPermissions); what …/permissions changes. */
+  grantedModules: string[]
   status: AdminAccountStatus
   createdAt: string
   tone: AvatarTone
@@ -70,10 +72,9 @@ function statusOf(profile: AdminProfile): AdminAccountStatus {
 
 export function toAccount(profile: AdminProfile): AdminAccount {
   const role = ROLES[profile.roleKey] ?? 'team-admin'
+  const granted = [...new Set(profile.individualPermissions.map(permission => permission.split('.')[0]!))]
   // A pending Team admin has no moduleKeys yet; what they were given is in individualPermissions.
-  const modules = profile.moduleKeys.length
-    ? profile.moduleKeys
-    : [...new Set(profile.individualPermissions.map(permission => permission.split('.')[0]!))]
+  const modules = profile.moduleKeys.length ? profile.moduleKeys : granted
   const hash = [...profile.id].reduce((sum, char) => sum + char.charCodeAt(0), 0)
   return {
     id: profile.id,
@@ -82,6 +83,7 @@ export function toAccount(profile: AdminProfile): AdminAccount {
     email: profile.email,
     role,
     modules: sortModules(modules),
+    grantedModules: sortModules(granted),
     status: statusOf(profile),
     createdAt: profile.createdAt,
     tone: TONES[hash % TONES.length]!,
@@ -146,9 +148,9 @@ export function useAdminUsers() {
   }
 
   /** Runs a PATCH, then reloads the list so the table and drawer show the change. */
-  async function update(path: string, body: AdminStatusBody | AdminRoleBody): Promise<{ ok: true } | { ok: false, error: AdminUpdateError }> {
+  async function update(path: string, body: AdminStatusBody | AdminRoleBody | AdminPermissionsBody): Promise<{ ok: true } | { ok: false, error: AdminUpdateError }> {
     try {
-      await api<AdminUserUpdate>(path, { method: 'PATCH', body })
+      await api<unknown>(path, { method: 'PATCH', body })
     }
     catch (error) {
       return { ok: false, error: updateError(error) }
@@ -163,5 +165,8 @@ export function useAdminUsers() {
   /** PATCH /admin/users/:id/role */
   const setRole = (id: string, body: AdminRoleBody) => update(`/admin/users/${encodeURIComponent(id)}/role`, body)
 
-  return { list, bundles, invite, setStatus, setRole }
+  /** PATCH /admin/users/:id/permissions: grant and revoke modules for a Team admin. */
+  const setModules = (id: string, body: AdminPermissionsBody) => update(`/admin/users/${encodeURIComponent(id)}/permissions`, body)
+
+  return { list, bundles, invite, setStatus, setRole, setModules }
 }

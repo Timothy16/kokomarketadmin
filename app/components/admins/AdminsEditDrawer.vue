@@ -3,17 +3,17 @@ import type { AdminRole } from '~/composables/useAdmins'
 import type { AdminAccount, ModuleInfo } from '~/composables/useAdminUsers'
 
 /**
- * An admin's access. Role (saved with Save changes), deactivate and reactivate are connected.
- * TODO: connect API. Modules, reset password and resend invite have no endpoints yet ("Coming soon").
+ * An admin's access. Role and modules (saved with Save changes), deactivate and reactivate are connected.
+ * TODO: connect API. Reset password and resend invite have no endpoints yet ("Coming soon").
  */
 const props = defineProps<{
   admin: AdminAccount | null
   /** The modules a Team admin can get (permission bundles). */
   modules: readonly ModuleInfo[]
-  /** False for the signed-in admin and the Super admin: role and status stay as they are. */
+  /** False for the signed-in admin and the Super admin: role, modules and status stay as they are. */
   canChange: boolean
-  /** The role picked here and not saved yet changes Save changes from off to on. */
-  roleChanged: boolean
+  /** A role or modules picked here and not saved yet: Save changes turns on. */
+  changed: boolean
   saving: boolean
 }>()
 
@@ -27,9 +27,17 @@ const emit = defineEmits<{
 const open = defineModel<boolean>('open', { default: false })
 /** The role shown here: the admin's, or the one picked and not saved yet. */
 const role = defineModel<AdminRole>('role', { required: true })
+/** A Team admin's modules as ticked here. */
+const ticked = defineModel<string[]>('ticked', { required: true })
 
 const manager = computed(() => isManager(role.value))
-const isOn = (key: string) => manager.value || !!props.admin?.modules.includes(key)
+/** Managers have every module; a deactivated admin is changed only by reactivating. */
+const locked = computed(() => !props.canChange || manager.value || props.admin?.status === 'deactivated')
+const isOn = (key: string) => manager.value || ticked.value.includes(key)
+
+function setModule(key: string, on: boolean) {
+  ticked.value = on ? sortModules([...ticked.value, key]) : ticked.value.filter(value => value !== key)
+}
 
 /** "a", "a and b", "a, b and c" */
 function joinNames(names: string[]) {
@@ -46,9 +54,9 @@ const accessNote = computed(() => {
   if (admin.status === 'invite-expired') return `${name}'s invite expired before they set a password.`
   const waiting = admin.status === 'invite-sent' ? ` ${name} hasn't set a password yet.` : ''
   if (manager.value) return `${name} can see every module, plus Approvals and Marketplace settings.${waiting}`
-  const names = admin.modules.map(key => moduleInfo(key).shortName)
+  const names = ticked.value.map(key => moduleInfo(key).shortName)
   if (!names.length) return `${name} can't see any modules yet.${waiting}`
-  const refunds = admin.modules.includes('payments') ? ` Refunds over ${formatKsh(10_000)} go to Approvals.` : ''
+  const refunds = ticked.value.includes('payments') ? ` Refunds over ${formatKsh(10_000)} go to Approvals.` : ''
   return `${name} can see ${joinNames(names)}.${refunds}${waiting}`
 })
 </script>
@@ -90,9 +98,6 @@ const accessNote = computed(() => {
           >
             Modules
           </h3>
-          <BaseTag tone="warning">
-            Coming soon
-          </BaseTag>
         </div>
         <ul class="mt-3">
           <li
@@ -112,14 +117,16 @@ const accessNote = computed(() => {
             </span>
             <label
               :for="`edit-${module.key}`"
-              class="flex-1 cursor-default text-base font-semibold leading-[normal] text-ink"
+              class="flex-1 text-base font-semibold leading-[normal] text-ink"
+              :class="locked ? 'cursor-default' : 'cursor-pointer'"
             >
               {{ module.label }}
             </label>
             <BaseSwitch
               :id="`edit-${module.key}`"
               :model-value="isOn(module.key)"
-              disabled
+              :disabled="locked || saving"
+              @update:model-value="setModule(module.key, $event)"
             />
           </li>
         </ul>
@@ -220,11 +227,11 @@ const accessNote = computed(() => {
       </BaseButton>
       <BaseButton
         class="flex-1"
-        :loading="saving && roleChanged"
-        :disabled="!roleChanged || !canChange"
+        :loading="saving && changed"
+        :disabled="!changed || !canChange"
         @click="emit('save')"
       >
-        {{ saving && roleChanged ? 'Saving…' : 'Save changes' }}
+        {{ saving && changed ? 'Saving…' : 'Save changes' }}
       </BaseButton>
     </template>
   </BaseDrawer>

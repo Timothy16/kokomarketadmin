@@ -22,11 +22,12 @@ const REACTIVATE_REASON = 'Reactivated from Admin management'
 
 /**
  * Admin management page: the admins from the API, the filter and the Edit drawer.
- * Connected: deactivate / reactivate (PATCH …/status) and the role (PATCH …/role, saved with Save changes).
- * TODO: connect API. Modules, reset password and resend invite have no endpoints yet ("Coming soon").
+ * Connected: deactivate / reactivate (PATCH …/status), and the role (PATCH …/role) and a Team admin's
+ * modules (PATCH …/permissions), both saved with Save changes.
+ * TODO: connect API. Reset password and resend invite have no endpoints yet ("Coming soon").
  */
 export function useAdminManagement() {
-  const { list, bundles, setStatus, setRole } = useAdminUsers()
+  const { list, bundles, setStatus, setRole, setModules } = useAdminUsers()
   const { user: me } = useAdminSession()
   const { show: toast } = useToast()
   const admins = list.data
@@ -46,6 +47,8 @@ export function useAdminManagement() {
   // From the list, so the drawer shows the change after the list reloads.
   const editing = computed(() => admins.value.find(admin => admin.id === editingId.value) ?? null)
   const draftRole = ref<AdminRole>('team-admin')
+  /** A Team admin's modules as ticked here, not saved yet. */
+  const draftModules = ref<string[]>([])
   const saving = ref(false)
 
   /** No one changes their own role or status, and the Super admin's stays as it is. */
@@ -54,6 +57,8 @@ export function useAdminManagement() {
   function openEdit(admin: AdminAccount) {
     editingId.value = admin.id
     draftRole.value = admin.role
+    // A manager has every module; if they become a Team admin, start from none.
+    draftModules.value = isManager(admin.role) ? [] : [...admin.modules]
     drawerOpen.value = true
   }
 
@@ -64,16 +69,40 @@ export function useAdminManagement() {
 
   const roleChanged = computed(() => !!editing.value && draftRole.value !== editing.value.role)
 
+  /** Modules to grant and revoke, compared with what the admin was given. Managers have every module. */
+  const moduleChanges = computed(() => {
+    const admin = editing.value
+    if (!admin || draftRole.value !== 'team-admin') return { grantModuleKeys: [], revokeModuleKeys: [] }
+    return {
+      grantModuleKeys: draftModules.value.filter(key => !admin.grantedModules.includes(key)),
+      revokeModuleKeys: admin.grantedModules.filter(key => !draftModules.value.includes(key)),
+    }
+  })
+  const modulesChanged = computed(() => !!(moduleChanges.value.grantModuleKeys.length || moduleChanges.value.revokeModuleKeys.length))
+  const changed = computed(() => roleChanged.value || modulesChanged.value)
+
+  /** Save changes: the role first (PATCH …/role), then a Team admin's modules (PATCH …/permissions). */
   async function save() {
     const admin = editing.value
-    if (!admin || saving.value || !roleChanged.value || !canChange.value) return
+    if (!admin || saving.value || !changed.value || !canChange.value) return
     saving.value = true
     try {
       const roleKey = draftRole.value === 'operations-manager' ? 'operations_manager' : 'team_admin'
-      const result = await setRole(admin.id, { roleKey })
-      if (!result.ok) return toast(UPDATE_ERRORS[result.error])
+      // Read before saving: the list reloads after each call.
+      const changes = moduleChanges.value
+      const newRoleSaved = roleChanged.value
+      if (newRoleSaved) {
+        const result = await setRole(admin.id, { roleKey })
+        if (!result.ok) return toast(UPDATE_ERRORS[result.error])
+      }
+      if (changes.grantModuleKeys.length || changes.revokeModuleKeys.length) {
+        const result = await setModules(admin.id, changes)
+        // The role is saved by now; the drawer stays open on the modules so they can try again.
+        if (!result.ok) return toast(UPDATE_ERRORS[result.error])
+      }
       drawerOpen.value = false
-      toast(`${admin.firstName} is now ${roleKey === 'operations_manager' ? 'an Operations Manager' : 'a Team admin'}.`)
+      const newRole = roleKey === 'operations_manager' ? 'an Operations Manager' : 'a Team admin'
+      toast(newRoleSaved ? `${admin.firstName} is now ${newRole}.` : `Changes saved for ${admin.firstName}.`)
     }
     finally {
       saving.value = false
@@ -136,7 +165,8 @@ export function useAdminManagement() {
     drawerOpen,
     editing,
     draftRole,
-    roleChanged,
+    draftModules,
+    changed,
     canChange,
     saving,
     openEdit,

@@ -80,6 +80,20 @@ export interface AdminRoleBody {
   roleKey: 'operations_manager' | 'team_admin'
 }
 
+/** PATCH /api/v1/admin/users/:id/permissions: modules to add and to take away (API module keys). */
+export interface AdminPermissionsBody {
+  grantModuleKeys: string[]
+  revokeModuleKeys: string[]
+}
+
+/** What PATCH …/permissions sends back. */
+export interface AdminPermissionsUpdate {
+  id: string
+  version: number
+  /** e.g. "orders.read", "orders.manage" */
+  individualPermissions: string[]
+}
+
 /** What PATCH …/status and …/role send back. */
 export interface AdminUserUpdate {
   id: string

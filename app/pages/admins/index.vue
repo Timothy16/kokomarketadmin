@@ -13,7 +13,8 @@ const {
   drawerOpen,
   editing,
   draftRole,
-  roleChanged,
+  draftModules,
+  changed,
   canChange,
   saving,
   openEdit,
@@ -79,10 +80,11 @@ const {
     <AdminsEditDrawer
       v-model:open="drawerOpen"
       v-model:role="draftRole"
+      v-model:ticked="draftModules"
       :admin="editing"
       :modules="modules"
       :can-change="canChange"
-      :role-changed="roleChanged"
+      :changed="changed"
       :saving="saving"
       @save="save"
       @toggle-role="toggleRole"
