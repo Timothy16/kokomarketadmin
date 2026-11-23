@@ -116,3 +116,23 @@ export interface AdminUserUpdate {
   status: string
   version: number
 }
+
+/** One entry of GET /api/v1/admin/activity-log. */
+export interface ActivityLogItem {
+  id: string
+  actor: { id: string, displayName: string }
+  /** e.g. "admins.status.update", "shop_application.decided" */
+  action: string
+  /** API module key, e.g. "admin_management", "approvals" */
+  module: string
+  target: { type: string, id: string }
+  /** e.g. "Changed an admin account status" */
+  summary: string
+  createdAt: string
+}
+
+/** GET /api/v1/admin/activity-log (?cursor= with the same filters for the next page) */
+export interface ActivityLogPage {
+  items: ActivityLogItem[]
+  nextCursor: string | null
+}

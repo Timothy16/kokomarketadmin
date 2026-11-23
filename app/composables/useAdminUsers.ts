@@ -78,12 +78,17 @@ function statusOf(profile: AdminProfile): AdminAccountStatus {
   return 'deactivated'
 }
 
+/** The same avatar colour for an admin everywhere (from their id). */
+export function toneFor(id: string): AvatarTone {
+  const hash = [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0)
+  return TONES[hash % TONES.length]!
+}
+
 export function toAccount(profile: AdminProfile): AdminAccount {
   const role = ROLES[profile.roleKey] ?? 'team-admin'
   const granted = [...new Set(profile.individualPermissions.map(permission => permission.split('.')[0]!))]
   // A pending Team admin has no moduleKeys yet; what they were given is in individualPermissions.
   const modules = profile.moduleKeys.length ? profile.moduleKeys : granted
-  const hash = [...profile.id].reduce((sum, char) => sum + char.charCodeAt(0), 0)
   return {
     id: profile.id,
     firstName: profile.firstName,
@@ -95,7 +100,7 @@ export function toAccount(profile: AdminProfile): AdminAccount {
     status: statusOf(profile),
     invitationId: profile.invitation?.id ?? null,
     createdAt: profile.createdAt,
-    tone: TONES[hash % TONES.length]!,
+    tone: toneFor(profile.id),
   }
 }
 
