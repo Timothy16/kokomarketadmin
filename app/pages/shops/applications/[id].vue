@@ -81,14 +81,23 @@ async function rejectDocument(reason: string) {
 }
 
 // ——— Decision ———
+const approveOpen = ref(false)
 const approving = ref(false)
+const approveError = ref('')
+watch(approveOpen, () => {
+  approveError.value = ''
+})
 async function approve() {
   if (!application.value || !canApprove.value) return
   const name = application.value.shop.name
   approving.value = true
   const result = await decide({ action: 'approve' })
   approving.value = false
-  if (!result.ok) return toast(result.message)
+  if (!result.ok) {
+    approveError.value = result.message
+    return
+  }
+  approveOpen.value = false
   toast(`${name} approved. Their set-up checklist has been sent.`)
   await navigateTo('/shops?tab=applications')
 }
@@ -275,9 +284,8 @@ const decidedLine = computed(() => {
           <BaseButton
             class="col-span-2 px-6 text-[15px]"
             :disabled="!canApprove"
-            :loading="approving"
             :aria-describedby="canApprove ? undefined : 'approve-hint'"
-            @click="approve"
+            @click="approveOpen = true"
           >
             Approve store
           </BaseButton>
@@ -314,6 +322,13 @@ const decidedLine = computed(() => {
       :pending="rejecting"
       :api-error="rejectError"
       @confirm="reject"
+    />
+    <ShopsApproveApplication
+      v-model:open="approveOpen"
+      :shop-name="application.shop.name"
+      :pending="approving"
+      :api-error="approveError"
+      @confirm="approve"
     />
   </div>
 </template>
