@@ -1,6 +1,9 @@
 <script setup lang="ts">
-/** "Reject KRA PIN certificate?": reason + message the Shop gets by SMS and email. */
-const props = defineProps<{ docName: string, shopName: string }>()
+/**
+ * "Reject Location permit?": reason + message to the Shop (sent as the API's replacement reason).
+ * The page sends it and closes the modal; on an error it stays open and shows `apiError`.
+ */
+defineProps<{ docName: string, shopName: string, pending?: boolean, apiError?: string }>()
 const emit = defineEmits<{ confirm: [message: string] }>()
 const open = defineModel<boolean>('open', { default: false })
 
@@ -15,12 +18,11 @@ type Reason = typeof REASONS[number]['value']
 const reason = ref<Reason | ''>('blurry')
 const message = ref('')
 const error = ref('')
-const pending = ref(false)
 
 watch(open, (value) => {
   if (!value) return
   reason.value = 'blurry'
-  message.value = REASONS[0].message.replace('the details', props.docName.includes('PIN') ? 'the PIN' : 'the details')
+  message.value = REASONS[0].message
   error.value = ''
 })
 // Picking a reason fills in a matching message (the admin can still edit it).
@@ -29,18 +31,13 @@ watch(reason, (value) => {
   if (option && open.value) message.value = option.message
 })
 
-async function confirm() {
+function confirm() {
   if (!message.value.trim()) {
     error.value = 'Write a message so the Shop knows what to fix.'
     return
   }
-  pending.value = true
-  try {
-    emit('confirm', message.value.trim())
-  }
-  finally {
-    pending.value = false
-  }
+  error.value = ''
+  emit('confirm', message.value.trim())
 }
 </script>
 
@@ -99,6 +96,13 @@ async function confirm() {
             class="shrink-0"
           />
           Sent by SMS and email. Shows on their application page.
+        </p>
+        <p
+          v-if="apiError"
+          class="mt-3 text-caption text-danger"
+          role="alert"
+        >
+          {{ apiError }}
         </p>
       </div>
     </div>

@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import type { ShopApplication } from '~/composables/useShops'
+import type { ApplicationCard } from '~/composables/useShops'
 
-const props = defineProps<{ application: ShopApplication }>()
-const status = computed(() => applicationStatus(props.application))
-const link = computed(() => `/shops/applications/${props.application.id}`)
+/** One application. Owner and payout aren't in the API yet ("Coming soon"). */
+const props = defineProps<{ application: ApplicationCard }>()
+const status = computed(() => applicationStatus(props.application.status))
+const isPending = computed(() => props.application.status === 'pending')
+const action = computed(() => (isPending.value ? 'Review' : 'Open'))
 </script>
 
 <template>
   <article
-    class="flex flex-col rounded-card border bg-surface p-[18px]"
-    :class="status === 'new' ? 'border-g-500' : 'border-line'"
+    class="flex flex-col rounded-card border border-line bg-surface p-[18px]"
     :aria-labelledby="`application-${application.id}`"
   >
     <div class="flex items-center gap-3.5">
@@ -25,7 +26,7 @@ const link = computed(() => `/shops/applications/${props.application.id}`)
           {{ application.name }}
         </h3>
         <p class="mt-1 truncate text-sm text-soft">
-          {{ application.type }} · {{ application.area }}
+          {{ application.location }} · {{ application.vendor }}
         </p>
       </div>
     </div>
@@ -38,41 +39,33 @@ const link = computed(() => `/shops/applications/${props.application.id}`)
           {{ application.applied }}
         </dd>
       </div>
-      <div class="flex items-center justify-between gap-3 border-b border-line py-2.5">
+      <div
+        v-for="label in ['Owner', 'Payout']"
+        :key="label"
+        class="flex items-center justify-between gap-3 border-b border-line py-2.5"
+      >
         <dt class="text-soft">
-          Owner
+          {{ label }}
         </dt>
-        <dd class="font-semibold text-ink">
-          {{ application.owner }}
+        <dd>
+          <BaseTag tone="warning">
+            Coming soon
+          </BaseTag>
         </dd>
-      </div>
-      <div class="flex items-center justify-between gap-3 border-b border-line py-2.5">
-        <dt class="text-soft">
-          Payout
-        </dt>
-        <dd class="font-semibold text-ink">
-          {{ application.payout }}
-        </dd>
-      </div>
-      <div class="flex items-center justify-between gap-3 border-b border-line py-2.5">
-        <dt class="text-soft">
-          Documents
-        </dt>
-        <dd><ShopsDocBar :documents="application.documents" /></dd>
       </div>
     </dl>
     <div class="mt-auto flex items-center justify-between gap-3 pt-4">
-      <BaseTag :tone="APPLICATION_STATUS[status].tone">
-        {{ APPLICATION_STATUS[status].label }}
+      <BaseTag :tone="status.tone">
+        {{ status.label }}
       </BaseTag>
       <BaseButton
-        :to="link"
-        :variant="status === 'waiting' ? 'light' : 'primary'"
+        :to="`/shops/applications/${application.id}`"
+        :variant="isPending ? 'primary' : 'light'"
         size="md"
         class="px-[18px] text-[15px]"
-        :aria-label="`${status === 'waiting' ? 'Open' : 'Review'} ${application.name}`"
+        :aria-label="`${action} ${application.name}, ${application.location}`"
       >
-        {{ status === 'waiting' ? 'Open' : 'Review' }}
+        {{ action }}
       </BaseButton>
     </div>
   </article>

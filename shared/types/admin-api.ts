@@ -136,3 +136,92 @@ export interface ActivityLogPage {
   items: ActivityLogItem[]
   nextCursor: string | null
 }
+
+// ——— Shops and shop applications ———
+
+/** Stored shop status (the `status` filter of GET /admin/shops). */
+export type AdminShopStatus = 'pending_review' | 'setup_pending' | 'live' | 'rejected'
+
+/** One shop of GET /api/v1/admin/shops (?after= the last nextCursor, same filters). */
+export interface AdminShop {
+  id: string
+  name: string
+  location: string
+  status: AdminShopStatus
+  vendor: { id: string, name: string }
+}
+
+export interface AdminShopPage {
+  items: AdminShop[]
+  nextCursor: string | null
+}
+
+/** GET /api/v1/admin/shops/:id */
+export interface AdminShopDetail extends AdminShop {
+  application: { id: string, status: ShopApplicationStatus } | null
+}
+
+/** GET /api/v1/admin/vendors/:id: the vendor and its shops. */
+export interface AdminVendor {
+  id: string
+  name: string
+  shops: { items: Omit<AdminShop, 'vendor'>[], nextCursor: string | null }
+}
+
+export type ShopApplicationStatus = 'pending' | 'approved' | 'rejected'
+
+/** One application of GET /api/v1/admin/shop-applications. */
+export interface ShopApplicationItem {
+  id: string
+  status: ShopApplicationStatus
+  submittedAt: string
+  shop: AdminShop
+  /** e.g. needs_review, waiting_for_shop, ready_to_approve, policy_missing, approved, rejected */
+  stage: string
+}
+
+export interface ShopApplicationPage {
+  items: ShopApplicationItem[]
+  nextCursor: string | null
+}
+
+/** One document the application needs. `documentId` is null until the Shop uploads it. */
+export interface ShopChecklistItem {
+  scope: 'shop' | 'vendor' | string
+  /** e.g. location_permit, business_registration, supporting_document */
+  kind: string
+  required: boolean
+  documentId: string | null
+  version: number | null
+  /** pending, accepted, missing, or a replacement request */
+  status: string
+  reviewReason: string | null
+}
+
+/** GET /api/v1/admin/shop-applications/:id */
+export interface ShopApplicationDetail extends ShopApplicationItem {
+  policyVersion: number | null
+  decisionReason: string | null
+  decidedAt: string | null
+  checklist: ShopChecklistItem[]
+}
+
+/** POST …/shop-applications/:id/documents/:documentId/reviews */
+export type DocumentReviewBody = { action: 'accept' } | { action: 'request_replacement', reason: string }
+
+export interface DocumentReviewResult {
+  documentId: string
+  version: number
+  status: string
+  reason: string | null
+}
+
+/** POST …/shop-applications/:id/decisions */
+export type ApplicationDecisionBody = { action: 'approve' } | { action: 'reject', reason: string }
+
+export interface ApplicationDecisionResult {
+  applicationId: string
+  shopId: string
+  status: ShopApplicationStatus
+  reason: string | null
+}

@@ -1,7 +1,25 @@
 <script setup lang="ts">
-import type { ShopApplication } from '~/composables/useShops'
+import type { ShopApplicationDetail } from '#shared/types/admin-api'
 
-defineProps<{ application: ShopApplication }>()
+/**
+ * The application's shop and business. Type, address, owner, phone, email and payout
+ * aren't in the API yet ("Coming soon").
+ */
+const props = defineProps<{ application: ShopApplicationDetail }>()
+
+const rows = computed(() => {
+  const { shop, submittedAt, decidedAt, decisionReason, status } = props.application
+  return [
+    { label: 'Shop name', value: shop.name },
+    { label: 'Business', value: shop.vendor.name },
+    { label: 'Location', value: shop.location },
+    { label: 'Applied', value: formatDayTime(submittedAt) },
+    ...(decidedAt ? [{ label: status === 'rejected' ? 'Rejected' : 'Decided', value: formatDayTime(decidedAt) }] : []),
+    ...(decisionReason ? [{ label: 'Reason', value: decisionReason }] : []),
+  ]
+})
+
+const SOON = ['Type', 'Address', 'Owner', 'Phone', 'Email', 'Payout']
 </script>
 
 <template>
@@ -17,12 +35,7 @@ defineProps<{ application: ShopApplication }>()
     </h2>
     <dl class="text-[15px] leading-[1.3]">
       <div
-        v-for="row in [
-          { label: 'Business name', value: application.name },
-          { label: 'Type', value: application.type },
-          { label: 'Address', value: application.business.address },
-          { label: 'Owner', value: application.owner },
-        ]"
+        v-for="row in rows"
         :key="row.label"
         class="flex items-start justify-between gap-4 border-b border-line py-3"
       >
@@ -33,47 +46,18 @@ defineProps<{ application: ShopApplication }>()
           {{ row.value }}
         </dd>
       </div>
-      <div class="flex items-start justify-between gap-4 border-b border-line py-3">
-        <dt class="shrink-0 text-soft">
-          Phone
-        </dt>
-        <dd class="flex items-center justify-end gap-1.5 text-right font-semibold text-success">
-          <IconCheck :size="13" />{{ application.business.phone }} · verified
-        </dd>
-      </div>
-      <div class="flex items-start justify-between gap-4 border-b border-line py-3">
-        <dt class="shrink-0 text-soft">
-          Email
-        </dt>
-        <dd class="break-all text-right font-semibold text-ink">
-          {{ application.business.email }}
-        </dd>
-      </div>
-      <div class="flex items-start justify-between gap-4 border-b border-line py-3">
-        <dt class="shrink-0 text-soft">
-          Payout
-        </dt>
-        <dd class="text-right font-semibold text-ink">
-          {{ application.business.payoutLine }}
-        </dd>
-      </div>
       <div
-        v-if="application.business.mpesaName"
-        class="flex items-start justify-between gap-4 border-b border-line py-3"
+        v-for="label in SOON"
+        :key="label"
+        class="flex items-center justify-between gap-4 border-b border-line py-3 last:border-0 last:pb-0"
       >
         <dt class="shrink-0 text-soft">
-          M-Pesa name
+          {{ label }}
         </dt>
-        <dd class="flex items-center justify-end gap-1.5 text-right font-semibold text-success">
-          <IconCheck :size="13" />{{ application.business.mpesaName }} · matches owner
-        </dd>
-      </div>
-      <div class="flex items-start justify-between gap-4 pt-3">
-        <dt class="shrink-0 text-soft">
-          Applied
-        </dt>
-        <dd class="text-right font-semibold text-ink">
-          {{ application.applied }}
+        <dd>
+          <BaseTag tone="warning">
+            Coming soon
+          </BaseTag>
         </dd>
       </div>
     </dl>

@@ -18,8 +18,6 @@ const {
   moduleOptions,
   actionOptions,
 } = useActivityLog()
-
-const pageLink = 'flex items-center gap-1 rounded-sm px-1 py-2.5 text-[15px] font-bold leading-[normal] text-g-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500 disabled:cursor-progress disabled:opacity-60 sm:py-1'
 </script>
 
 <template>
@@ -124,35 +122,15 @@ const pageLink = 'flex items-center gap-1 rounded-sm px-1 py-2.5 text-[15px] fon
       <p class="text-[15px] leading-[normal] text-soft">
         Logs can't be edited or deleted.
       </p>
-      <nav
-        v-if="!error && (hasPrevious || hasNext)"
-        class="-my-2 -mr-1 flex items-center gap-4 sm:my-0"
-        aria-label="Activity log pages"
-      >
-        <button
-          v-if="hasPrevious"
-          type="button"
-          :class="pageLink"
-          :disabled="pending"
-          @click="previous"
-        >
-          <IconArrowRight
-            :size="16"
-            class="rotate-180"
-          />
-          Previous page
-        </button>
-        <button
-          v-if="hasNext"
-          type="button"
-          :class="pageLink"
-          :disabled="pending"
-          @click="next"
-        >
-          Next page
-          <IconArrowRight :size="16" />
-        </button>
-      </nav>
+      <AdminPageNav
+        v-if="!error"
+        label="Activity log pages"
+        :has-previous="hasPrevious"
+        :has-next="hasNext"
+        :pending="pending"
+        @previous="previous"
+        @next="next"
+      />
     </div>
   </div>
 </template>
