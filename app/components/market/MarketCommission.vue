@@ -1,11 +1,41 @@
 <script setup lang="ts">
+import type { ShopCommissionBody } from '#shared/types/admin-api'
 import type { CommissionRow } from '~/composables/useMarketSettings'
 
 /**
  * Default commission and each shop's rate (GET /admin/shops). Shops not approved yet have no rate.
- * TODO: connect API. Search and the rate filter are "Coming soon"; Edit does nothing yet.
+ * Edit (propose or approve permission) sets a custom rate or the defaults.
+ * TODO: connect API. Search and the rate filter are "Coming soon".
  */
-const { shops, pending, error, refresh, hasNext, hasPrevious, next, previous } = useShopCommissions()
+const { shops, pending, error, refresh, hasNext, hasPrevious, next, previous, canEdit, saveRate } = useShopCommissions()
+const { show: toast } = useToast()
+
+const editOpen = ref(false)
+const editing = ref<CommissionRow | null>(null)
+const saving = ref(false)
+const saveError = ref('')
+
+function openEdit(shop: CommissionRow) {
+  editing.value = shop
+  saveError.value = ''
+  editOpen.value = true
+}
+
+async function save(body: ShopCommissionBody) {
+  const shop = editing.value
+  if (!shop) return
+  saving.value = true
+  const result = await saveRate(shop.id, body)
+  saving.value = false
+  if (!result.ok) {
+    saveError.value = result.message
+    return
+  }
+  editOpen.value = false
+  toast(body.type === 'custom'
+    ? `${shop.name} now pays ${body.deliveryPercent}% on delivery and ${body.pickupPercent}% on pickup.`
+    : `${shop.name} is back on the default rates.`)
+}
 
 const SKELETON_ROWS = 6
 const isCustom = (shop: CommissionRow) => shop.type === 'custom'
@@ -206,11 +236,12 @@ const editLink = '-my-2 rounded-sm px-1 py-2.5 text-[15px] font-bold text-g-700 
                 </td>
               </template>
               <td class="pr-6 text-right">
-                <!-- TODO: connect API. Edit comes later. -->
                 <button
+                  v-if="canEdit"
                   type="button"
                   :class="editLink"
                   :aria-label="`Edit commission for ${shop.name}, ${shop.sub}`"
+                  @click="openEdit(shop)"
                 >
                   Edit
                 </button>
@@ -265,9 +296,11 @@ const editLink = '-my-2 rounded-sm px-1 py-2.5 text-[15px] font-bold text-g-700 
               </p>
             </div>
             <button
+              v-if="canEdit"
               type="button"
               :class="editLink"
               :aria-label="`Edit commission for ${shop.name}, ${shop.sub}`"
+              @click="openEdit(shop)"
             >
               Edit
             </button>
@@ -329,5 +362,13 @@ const editLink = '-my-2 rounded-sm px-1 py-2.5 text-[15px] font-bold text-g-700 
     >
       Loading shops…
     </p>
+
+    <MarketCommissionEdit
+      v-model:open="editOpen"
+      :shop="editing"
+      :pending="saving"
+      :api-error="saveError"
+      @save="save"
+    />
   </div>
 </template>

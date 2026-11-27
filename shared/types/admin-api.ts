@@ -161,6 +161,9 @@ export interface ShopCommissionRate {
   type: 'default' | 'custom'
 }
 
+/** PUT /api/v1/admin/marketplace/commission/shops/:shopId (sends back a ShopCommissionRate). */
+export type ShopCommissionBody = { type: 'default' } | { type: 'custom', deliveryPercent: number, pickupPercent: number }
+
 export interface AdminShopPage {
   items: AdminShop[]
   nextCursor: string | null

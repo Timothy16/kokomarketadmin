@@ -1,4 +1,4 @@
-import type { AdminShop, ShopCommissionRate } from '#shared/types/admin-api'
+import type { AdminShop, ShopCommissionBody, ShopCommissionRate } from '#shared/types/admin-api'
 import type { ShopLogoInfo } from '~/composables/useShops'
 
 export interface DeliveryPricing {
@@ -48,9 +48,28 @@ export interface CommissionRow {
   pickup: number | null
 }
 
-/** GET /admin/shops with each shop's commission. TODO: connect API. Search, rate filter and Edit come later. */
+/**
+ * GET /admin/shops with each shop's commission; Edit sets a custom rate or puts the shop back on the defaults.
+ * TODO: connect API. Search and the rate filter aren't in the API yet.
+ */
 export function useShopCommissions() {
+  const api = useApi()
+  const { can } = useAdminSession()
   const pages = useCursorPages<AdminShop>('commission-shops', '/admin/shops', {})
+  const canEdit = computed(() => can('marketplace.commission.propose') || can('marketplace.commission.approve'))
+
+  async function saveRate(shopId: string, body: ShopCommissionBody): Promise<{ ok: true } | { ok: false, message: string }> {
+    try {
+      await api<ShopCommissionRate>(`/admin/marketplace/commission/shops/${shopId}`, { method: 'PUT', body })
+      await pages.refresh()
+      return { ok: true }
+    }
+    catch (error) {
+      // The API explains refusals (e.g. a shop that isn't approved) in `detail`.
+      const detail = (error as { data?: { detail?: unknown } })?.data?.detail
+      return { ok: false, message: typeof detail === 'string' && detail ? detail : apiErrorMessage(error) }
+    }
+  }
   const shops = computed<CommissionRow[]>(() => pages.items.value.map(shop => ({
     id: shop.id,
     name: shop.name,
@@ -60,7 +79,7 @@ export function useShopCommissions() {
     delivery: shop.commission?.deliveryPercent ?? null,
     pickup: shop.commission?.pickupPercent ?? null,
   })))
-  return { ...pages, shops }
+  return { ...pages, shops, canEdit, saveRate }
 }
 
 // TODO: connect API. Sample settings from the Marketplace settings designs.
