@@ -18,6 +18,7 @@
     "next-auth": "~4.21.1",
     "nuxt": "^4.6.4",
     "vue": "^3.5.45",
+    "vue-draggable-plus": "^0.6.1",
     "vue-router": "^5.4.0"
   },
   "devDependencies": {

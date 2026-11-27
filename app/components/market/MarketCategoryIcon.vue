@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CategoryIcon } from '~/composables/useMarketSettings'
+import type { CategoryIcon } from '~/composables/useMarketCategories'
 
 defineProps<{ icon: CategoryIcon, live: boolean }>()
 </script>
@@ -38,7 +38,7 @@ defineProps<{ icon: CategoryIcon, live: boolean }>()
       v-else-if="icon === 'visa'"
       :size="19"
     />
-    <IconPlus
+    <IconTag
       v-else
       :size="19"
     />

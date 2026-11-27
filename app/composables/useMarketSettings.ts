@@ -1,23 +1,5 @@
 import type { ShopLogoInfo } from '~/composables/useShops'
 
-export type CategoryStatus = 'live' | 'soon' | 'hidden'
-export type CategoryIcon = 'restaurants' | 'groceries' | 'liquor' | 'shopping' | 'lifestyle' | 'travel' | 'visa' | 'idea'
-
-export interface MarketCategory {
-  id: string
-  name: string
-  /** Sub-line when not live ("Waiting for licensed stores"); live categories show their numbers. */
-  note: string
-  icon: CategoryIcon
-  status: CategoryStatus
-  shops?: number
-  ordersThisWeek?: number
-  notifyCount: number
-  liveSince?: string
-}
-
-export const CATEGORY_STATUS_LABELS: Record<CategoryStatus, string> = { live: 'Live', soon: 'Coming soon', hidden: 'Hidden' }
-
 export interface ShopCommission {
   id: string
   name: string
@@ -62,17 +44,6 @@ export interface RulesSettings {
 }
 
 // TODO: connect API. Sample settings from the Marketplace settings designs.
-const CATEGORIES: MarketCategory[] = [
-  { id: 'restaurants', name: 'Restaurants', note: '', icon: 'restaurants', status: 'live', shops: 6, ordersThisWeek: 412, notifyCount: 0, liveSince: '2 Nov' },
-  { id: 'groceries', name: 'Groceries & Minimart', note: '', icon: 'groceries', status: 'live', shops: 8, ordersThisWeek: 233, notifyCount: 0, liveSince: '2 Nov' },
-  { id: 'liquor', name: 'Liquor & Beverages', note: 'Waiting for licensed stores', icon: 'liquor', status: 'soon', notifyCount: 1284 },
-  { id: 'shopping', name: 'Shopping', note: 'Shows Coming soon + Notify me', icon: 'shopping', status: 'soon', notifyCount: 612 },
-  { id: 'lifestyle', name: 'Lifestyle & Services', note: 'Shows Coming soon + Notify me', icon: 'lifestyle', status: 'soon', notifyCount: 347 },
-  { id: 'travel', name: 'Travel & Holidays', note: 'Shows Coming soon + Notify me', icon: 'travel', status: 'soon', notifyCount: 905 },
-  { id: 'visa', name: 'Visa & Immigration', note: 'Shows Coming soon + Notify me', icon: 'visa', status: 'soon', notifyCount: 1133 },
-  { id: 'pharmacy', name: 'Pharmacy', note: 'Idea, not announced', icon: 'idea', status: 'hidden', notifyCount: 0 },
-]
-
 const COMMISSIONS: ShopCommission[] = [
   { id: 'c1', name: 'Kitchenette Kilimani', sub: 'Kitchenette · Adaeze Okafor', logo: { initials: 'KITCH.', tone: 'dark' }, delivery: 10, pickup: 5 },
   { id: 'c2', name: 'Kitchenette Westlands', sub: 'Kitchenette · Adaeze Okafor', logo: { initials: 'KITCH.', tone: 'dark' }, delivery: 10, pickup: 5 },
@@ -110,22 +81,12 @@ const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 /** Marketplace settings (shared state; the refund approval limit is also used by Cancel order). */
 export function useMarketSettings() {
-  const categories = useState<MarketCategory[]>('market-categories', () => CATEGORIES.map(item => ({ ...item })))
   const commissions = useState<ShopCommission[]>('market-commissions', () => COMMISSIONS.map(item => ({ ...item })))
   const delivery = useState<DeliveryPricing>('market-delivery', () => ({ ...DELIVERY }))
   /** Delivery pricing option sent to Approvals and not decided yet (design: per km). */
   const deliveryWaiting = useState<DeliveryPricing['mode'] | null>('market-delivery-waiting', () => 'per-km')
   const points = useState<PointsSettings>('market-points', () => ({ ...POINTS }))
   const rules = useState<RulesSettings>('market-rules', () => ({ ...RULES }))
-
-  async function setCategoryStatus(id: string, status: CategoryStatus) {
-    // TODO: connect API, e.g. $fetch(`/api/admin/categories/${id}`, { method: 'PATCH', body: { status } })
-    await wait(300)
-    const day = new Date().toLocaleDateString('en-GB', { timeZone: NAIROBI_TIME_ZONE, day: 'numeric', month: 'short' })
-    categories.value = categories.value.map(item => (item.id === id
-      ? { ...item, status, liveSince: status === 'live' ? item.liveSince ?? day : undefined, notifyCount: status === 'live' ? 0 : item.notifyCount }
-      : item))
-  }
 
   async function savePoints(value: PointsSettings) {
     // TODO: connect API, e.g. $fetch('/api/admin/settings/points', { method: 'PUT', body: value })
@@ -155,5 +116,5 @@ export function useMarketSettings() {
     deliveryWaiting.value = draft.mode
   }
 
-  return { categories, commissions, delivery, deliveryWaiting, points, rules, setCategoryStatus, savePoints, saveRules, sendDeliveryForApproval }
+  return { commissions, delivery, deliveryWaiting, points, rules, savePoints, saveRules, sendDeliveryForApproval }
 }

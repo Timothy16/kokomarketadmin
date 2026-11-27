@@ -225,3 +225,33 @@ export interface ApplicationDecisionResult {
   status: ShopApplicationStatus
   reason: string | null
 }
+
+/** What customers see of a category: nothing, a Coming soon tile with Notify me, or the live category. */
+export type MarketCategoryStatus = 'HIDDEN' | 'COMING_SOON' | 'LIVE'
+
+/**
+ * GET /api/v1/admin/marketplace/categories(/:id). Create, rename and status changes send it back
+ * without homepagePosition and shopCount.
+ */
+export interface AdminMarketCategory {
+  id: string
+  name: string
+  status: MarketCategoryStatus
+  visible: boolean
+  liveSince: string | null
+  /** 1 = first on Koko Market home. */
+  homepagePosition?: number
+  shopCount?: number
+}
+
+/** GET …/marketplace/categories?order=homepage&limit&cursor */
+export interface AdminMarketCategoryPage {
+  items: AdminMarketCategory[]
+  nextCursor: string | null
+}
+
+/** PUT …/marketplace/categories/homepage-order: place before another category, or at the end (null). */
+export interface MarketCategoryOrderBody {
+  categoryId: string
+  beforeCategoryId: string | null
+}
