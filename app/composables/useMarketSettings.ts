@@ -1,14 +1,5 @@
+import type { AdminShop, ShopCommissionRate } from '#shared/types/admin-api'
 import type { ShopLogoInfo } from '~/composables/useShops'
-
-export interface ShopCommission {
-  id: string
-  name: string
-  sub: string
-  logo: ShopLogoInfo
-  delivery: number
-  pickup: number
-  note?: string
-}
 
 export interface DeliveryPricing {
   mode: 'flat' | 'per-km'
@@ -43,18 +34,36 @@ export interface RulesSettings {
   riderNeverShop: boolean
 }
 
-// TODO: connect API. Sample settings from the Marketplace settings designs.
-const COMMISSIONS: ShopCommission[] = [
-  { id: 'c1', name: 'Kitchenette Kilimani', sub: 'Kitchenette · Adaeze Okafor', logo: { initials: 'KITCH.', tone: 'dark' }, delivery: 10, pickup: 5 },
-  { id: 'c2', name: 'Kitchenette Westlands', sub: 'Kitchenette · Adaeze Okafor', logo: { initials: 'KITCH.', tone: 'dark' }, delivery: 10, pickup: 5 },
-  { id: 'c3', name: 'Mama Put Westlands', sub: 'Bisi Ade', logo: { initials: 'MAMA', tone: 'brown' }, delivery: 8, pickup: 4, note: 'Launch deal until 31 Jan 2027 · set by James O.' },
-  { id: 'c4', name: 'Suya Spot Lavington', sub: 'Musa Bello', logo: { initials: 'SUYA', tone: 'red' }, delivery: 10, pickup: 5 },
-  { id: 'c5', name: 'Naija Foodstuff Hub', sub: 'Tunde Ojo', logo: { initials: 'NAIJA', tone: 'green' }, delivery: 7, pickup: 5, note: 'Groceries · lower margin agreed 2 Nov' },
-  { id: 'c6', name: 'Eko Market Kilimani', sub: 'Funmi A.', logo: { initials: 'EKO', tone: 'red' }, delivery: 10, pickup: 5 },
-]
-
+/** TODO: connect API. No endpoint for the default rates yet. */
 export const DEFAULT_COMMISSION = { delivery: 10, pickup: 5 }
 
+/** One row of the Commission tab. Shops that aren't approved yet have no rate (all null). */
+export interface CommissionRow {
+  id: string
+  name: string
+  sub: string
+  logo: ShopLogoInfo
+  type: ShopCommissionRate['type'] | null
+  delivery: number | null
+  pickup: number | null
+}
+
+/** GET /admin/shops with each shop's commission. TODO: connect API. Search, rate filter and Edit come later. */
+export function useShopCommissions() {
+  const pages = useCursorPages<AdminShop>('commission-shops', '/admin/shops', {})
+  const shops = computed<CommissionRow[]>(() => pages.items.value.map(shop => ({
+    id: shop.id,
+    name: shop.name,
+    sub: `${shop.location} · ${shop.vendor.name}`,
+    logo: shopLogo(shop),
+    type: shop.commission?.type ?? null,
+    delivery: shop.commission?.deliveryPercent ?? null,
+    pickup: shop.commission?.pickupPercent ?? null,
+  })))
+  return { ...pages, shops }
+}
+
+// TODO: connect API. Sample settings from the Marketplace settings designs.
 const DELIVERY: DeliveryPricing = { mode: 'flat', flatFee: 150, flatMaxKm: 12, startFee: 100, perKm: 30, minFee: 150, perKmMaxKm: 12 }
 const POINTS: PointsSettings = { pointValue: 0.1, maxShare: 50, minOrder: 500, combine: true, coverDelivery: false }
 const RULES: RulesSettings = {
@@ -81,7 +90,6 @@ const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 /** Marketplace settings (shared state; the refund approval limit is also used by Cancel order). */
 export function useMarketSettings() {
-  const commissions = useState<ShopCommission[]>('market-commissions', () => COMMISSIONS.map(item => ({ ...item })))
   const delivery = useState<DeliveryPricing>('market-delivery', () => ({ ...DELIVERY }))
   /** Delivery pricing option sent to Approvals and not decided yet (design: per km). */
   const deliveryWaiting = useState<DeliveryPricing['mode'] | null>('market-delivery-waiting', () => 'per-km')
@@ -116,5 +124,5 @@ export function useMarketSettings() {
     deliveryWaiting.value = draft.mode
   }
 
-  return { commissions, delivery, deliveryWaiting, points, rules, savePoints, saveRules, sendDeliveryForApproval }
+  return { delivery, deliveryWaiting, points, rules, savePoints, saveRules, sendDeliveryForApproval }
 }

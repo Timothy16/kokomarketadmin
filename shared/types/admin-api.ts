@@ -149,6 +149,16 @@ export interface AdminShop {
   location: string
   status: AdminShopStatus
   vendor: { id: string, name: string }
+  /** Only on approved shops. */
+  commission?: ShopCommissionRate
+}
+
+/** Koko's commission on a shop: the default rates or a deal for that shop (custom). */
+export interface ShopCommissionRate {
+  currency: string
+  deliveryPercent: number
+  pickupPercent: number
+  type: 'default' | 'custom'
 }
 
 export interface AdminShopPage {
