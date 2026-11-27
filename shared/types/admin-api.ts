@@ -214,6 +214,34 @@ export interface PointsSettingsResponse {
   redemptionEnabled: boolean
 }
 
+/** Marketplace rules (PUT body). Times in seconds; the refund approval amount is a string in shillings. */
+export interface MarketRulesBody {
+  shopAcceptanceSeconds: number
+  liveOrdersEscalationSeconds: number
+  kitchenLatenessSeconds: number
+  riderAcceptanceSeconds: number
+  roadLatenessSeconds: number
+  dispatchEscalationSeconds: number
+  deliveryAutoConfirmationSeconds: number
+  complaintReplySeconds: number
+  refundApprovalAmount: string
+  refundToSourceWorkingDays: number
+  allowShopItemRemovalAfterAcceptance: boolean
+  kokoCoversRiderProblems: boolean
+}
+
+/** GET and PUT /api/v1/admin/marketplace/rules?market=KE */
+export interface MarketRulesResponse {
+  currency: string
+  settings: MarketRulesBody
+  /** Set by Koko, not editable here, e.g. riderArrivalTarget "BEFORE_READY_TIME". */
+  fixedSettings: { pickupCodeLength: number, riderArrivalTarget: string, refundDestination: string }
+  /** e.g. suggestItemSwap "COMING_SOON" */
+  comingSoon: { suggestItemSwap: string, liveRiderLocation: string }
+  /** The system applies these rules to orders. */
+  runtimeEnforced: boolean
+}
+
 /** PUT /api/v1/admin/marketplace/commission/shops/:shopId (sends back a ShopCommissionRate). */
 export type ShopCommissionBody = { type: 'default' } | { type: 'custom', deliveryPercent: number, pickupPercent: number }
 
