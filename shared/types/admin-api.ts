@@ -161,6 +161,36 @@ export interface ShopCommissionRate {
   type: 'default' | 'custom'
 }
 
+/** Amounts are strings in minor units (KSh 150 = "15000" when minorUnits is 2); distances are strings in km. */
+export interface FlatDeliveryPricing {
+  type: 'flat'
+  maxDistanceKm: string
+  feeMinor: string
+}
+
+export interface PerKmDeliveryPricing {
+  type: 'per_km'
+  maxDistanceKm: string
+  startingFeeMinor: string
+  perKmMinor: string
+  minimumFeeMinor: string
+}
+
+export type DeliveryPricingType = FlatDeliveryPricing['type'] | PerKmDeliveryPricing['type']
+
+/** GET and PUT /api/v1/admin/marketplace/delivery-pricing?market=KE (PUT sends one option and makes it live). */
+export interface DeliveryPricingSettings {
+  currency: string
+  minorUnits: number
+  recipient: string
+  /** The option customers pay now; null when neither is live. */
+  activeType: DeliveryPricingType | null
+  flat: FlatDeliveryPricing
+  perKm: PerKmDeliveryPricing
+  /** What customers pay at sample road distances, worked out from the saved prices. */
+  summary: { distanceKm: number, flatFeeMinor: string, perKmFeeMinor: string }[]
+}
+
 /** PUT /api/v1/admin/marketplace/commission/shops/:shopId (sends back a ShopCommissionRate). */
 export type ShopCommissionBody = { type: 'default' } | { type: 'custom', deliveryPercent: number, pickupPercent: number }
 
