@@ -14,8 +14,10 @@ const props = withDefaults(
     wide?: boolean
     /** Show this many decimals when not typing, e.g. 2 → "0.10". */
     decimals?: number
+    /** Read-only (the admin can't change this setting). */
+    disabled?: boolean
   }>(),
-  { prefix: '', suffix: '', step: 1, error: '', wide: false, decimals: undefined },
+  { prefix: '', suffix: '', step: 1, error: '', wide: false, decimals: undefined, disabled: false },
 )
 
 const model = defineModel<number | null>({ required: true })
@@ -36,8 +38,8 @@ const describedBy = computed(() => (props.error ? `${props.id}-error` : undefine
 <template>
   <div class="shrink-0">
     <div
-      class="flex h-12 items-center gap-2 rounded-input border bg-surface px-4 transition-[border-color,box-shadow] focus-within:border-g-500 focus-within:shadow-focus"
-      :class="[error ? 'border-danger-solid' : 'border-field', wide ? 'w-[150px] sm:w-[174px]' : 'w-[120px] sm:w-[150px]']"
+      class="flex h-12 items-center gap-2 rounded-input border px-4 transition-[border-color,box-shadow] focus-within:border-g-500 focus-within:shadow-focus"
+      :class="[error ? 'border-danger-solid' : 'border-field', wide ? 'w-[150px] sm:w-[174px]' : 'w-[120px] sm:w-[150px]', disabled ? 'bg-chip' : 'bg-surface']"
     >
       <span
         v-if="prefix"
@@ -51,10 +53,11 @@ const describedBy = computed(() => (props.error ? `${props.id}-error` : undefine
         inputmode="decimal"
         :step="step"
         min="0"
+        :disabled="disabled"
         :aria-labelledby="labelledby"
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="describedBy"
-        class="min-w-0 flex-1 bg-transparent text-base font-semibold leading-[normal] text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        class="min-w-0 flex-1 bg-transparent text-base font-semibold leading-[normal] text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none disabled:cursor-not-allowed"
         :class="prefix ? 'text-right' : ''"
         @input="onInput"
         @focus="focused = true"

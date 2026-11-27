@@ -191,6 +191,29 @@ export interface DeliveryPricingSettings {
   summary: { distanceKm: number, flatFeeMinor: string, perKmFeeMinor: string }[]
 }
 
+/** How customers spend points (PUT body). Money values are strings in shillings ("0.1", "500"). */
+export interface PointsSettingsBody {
+  pointValue: string
+  minimumFoodSubtotal: string
+  maxCoveragePercent: number
+  allowMixedPayment: boolean
+  coversDelivery: boolean
+}
+
+/** GET and PUT /api/v1/admin/marketplace/points?market=KE */
+export interface PointsSettingsResponse {
+  currency: string
+  settings: PointsSettingsBody
+  /** e.g. "MANAGED_IN_KOKOSEND", "COMING_SOON" */
+  earning: { kokosendTransfers: string, marketOrders: string, expiry: string, pointsPerOrder: number | null }
+  /** "UNAVAILABLE" until the API has the month's numbers. */
+  monthlyUsage: { status: string }
+  /** Who pays for points, e.g. "KOKO". */
+  funding: string
+  /** Customers can spend points at checkout. */
+  redemptionEnabled: boolean
+}
+
 /** PUT /api/v1/admin/marketplace/commission/shops/:shopId (sends back a ShopCommissionRate). */
 export type ShopCommissionBody = { type: 'default' } | { type: 'custom', deliveryPercent: number, pickupPercent: number }
 

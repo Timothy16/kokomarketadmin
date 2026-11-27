@@ -1,14 +1,6 @@
 import type { AdminShop, ShopCommissionBody, ShopCommissionRate } from '#shared/types/admin-api'
 import type { ShopLogoInfo } from '~/composables/useShops'
 
-export interface PointsSettings {
-  pointValue: number
-  maxShare: number
-  minOrder: number
-  combine: boolean
-  coverDelivery: boolean
-}
-
 export interface RulesSettings {
   acceptMin: number
   alertMin: number
@@ -73,7 +65,6 @@ export function useShopCommissions() {
 }
 
 // TODO: connect API. Sample settings from the Marketplace settings designs.
-const POINTS: PointsSettings = { pointValue: 0.1, maxShare: 50, minOrder: 500, combine: true, coverDelivery: false }
 const RULES: RulesSettings = {
   acceptMin: 5,
   alertMin: 3,
@@ -93,14 +84,7 @@ const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 /** Marketplace settings (shared state; the refund approval limit is also used by Cancel order). */
 export function useMarketSettings() {
-  const points = useState<PointsSettings>('market-points', () => ({ ...POINTS }))
   const rules = useState<RulesSettings>('market-rules', () => ({ ...RULES }))
-
-  async function savePoints(value: PointsSettings) {
-    // TODO: connect API, e.g. $fetch('/api/admin/settings/points', { method: 'PUT', body: value })
-    await wait(500)
-    points.value = { ...value }
-  }
 
   async function saveRules(value: RulesSettings) {
     // TODO: connect API, e.g. $fetch('/api/admin/settings/rules', { method: 'PUT', body: value })
@@ -108,5 +92,5 @@ export function useMarketSettings() {
     rules.value = { ...value }
   }
 
-  return { points, rules, savePoints, saveRules }
+  return { rules, saveRules }
 }
