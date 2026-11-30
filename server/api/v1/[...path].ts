@@ -6,7 +6,7 @@ import { getToken } from '#auth'
  * needs no CORS. An expired token returns 401; useApi() then refreshes the session and tries again.
  */
 export default defineEventHandler(async (event) => {
-  const { apiBase, authSecret } = useRuntimeConfig(event)
+  const { authSecret } = useRuntimeConfig(event)
   const token = await getToken({ event, secret: authSecret })
 
   if (!token?.accessToken || token.error || !token.expiresAt || token.expiresAt * 1000 <= Date.now()) {
@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
 
   // Our session cookie stays here; the API only gets the Bearer token.
   delete event.node.req.headers.cookie
-  return proxyRequest(event, `${apiBase.replace(/\/$/, '')}${event.path}`, {
+  return proxyRequest(event, `${kokoApiBase()}${event.path}`, {
     headers: { Authorization: `Bearer ${token.accessToken}` },
   })
 })

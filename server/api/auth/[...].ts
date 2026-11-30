@@ -10,7 +10,7 @@ import type { AdminAuthResponse, LogInError } from '#shared/types/admin-api'
  * returns a NEW refresh token (the old one stops working), so refreshes are shared, never repeated.
  */
 const config = useRuntimeConfig()
-const api = (path: string) => `${config.apiBase.replace(/\/$/, '')}/api/v1/admin${path}`
+const api = (path: string) => `${kokoApiBase()}/api/v1/admin${path}`
 
 /** Refresh this long before the access token expires (the browser checks the session every 5 minutes). */
 const REFRESH_EARLY_SECONDS = 10 * 60

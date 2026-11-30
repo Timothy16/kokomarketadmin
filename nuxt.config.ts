@@ -26,8 +26,8 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   runtimeConfig: {
-    // Server only. Koko Market API; the browser reaches it through /api/v1 (server/api/v1). NUXT_API_BASE.
-    apiBase: 'https://kokomarket-api-dev.onrender.com',
+    // Server only. Koko Market API; the browser reaches it through /api/v1 (server/api/v1). NUXT_API_BASE, required.
+    apiBase: '',
     // Signs the NextAuth session cookie. NUXT_AUTH_SECRET, required.
     authSecret: '',
   },
@@ -43,9 +43,10 @@ export default defineNuxtConfig({
 
   // Admin login: NextAuth (authjs) with the Koko Market API behind it. See server/api/auth/[...].ts.
   auth: {
-    // Full URL of the auth routes. Production: set AUTH_ORIGIN, e.g. https://admin.kokomarket.com/api/auth
+    // The server reads the full URL from AUTH_ORIGIN (required in production, e.g. https://admin.kokomarket.com/api/auth).
+    // The browser only uses the path.
     originEnvKey: 'AUTH_ORIGIN',
-    baseURL: 'http://localhost:3000/api/auth',
+    baseURL: '/api/auth',
     provider: { type: 'authjs', trustHost: false, addDefaultCallbackUrl: true },
     // Every page needs a signed-in admin, except pages with definePageMeta({ auth: false }).
     globalAppMiddleware: true,

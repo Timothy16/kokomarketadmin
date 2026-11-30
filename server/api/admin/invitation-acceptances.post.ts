@@ -5,7 +5,6 @@ import type { AdminProfile } from '#shared/types/admin-api'
  * Separate from /api/v1 because the person has no session yet; the token comes from the link, not our cookie.
  */
 export default defineEventHandler(async (event) => {
-  const { apiBase } = useRuntimeConfig(event)
   const authorization = getRequestHeader(event, 'authorization')
   if (!authorization?.startsWith('Bearer ')) throw createError({ statusCode: 401, statusMessage: 'Invite link missing' })
 
@@ -13,7 +12,7 @@ export default defineEventHandler(async (event) => {
   if (typeof body?.password !== 'string' || !body.password) throw createError({ statusCode: 400, statusMessage: 'Enter a password' })
 
   try {
-    return await $fetch<AdminProfile>(`${apiBase.replace(/\/$/, '')}/api/v1/admin/invitation-acceptances`, {
+    return await $fetch<AdminProfile>(`${kokoApiBase()}/api/v1/admin/invitation-acceptances`, {
       method: 'POST',
       headers: { Authorization: authorization },
       body: { password: body.password },
