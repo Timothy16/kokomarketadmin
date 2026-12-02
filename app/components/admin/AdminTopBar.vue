@@ -22,7 +22,7 @@ const PERIODS = [
   { value: 'month' as const, label: 'This month' },
 ]
 
-// TODO: global search and notifications are not designed yet; both are display-only.
+// TODO: global search is not designed yet; display-only. The bell lists due call reminders (AdminReminders).
 const query = ref('')
 </script>
 
@@ -114,18 +114,7 @@ const query = ref('')
         <IconDownload :size="18" />
         <span class="hidden sm:inline">{{ action.label }}</span>
       </button>
-      <button
-        v-else-if="!actions"
-        type="button"
-        class="relative grid size-10 place-items-center rounded-full border border-line bg-surface text-ink hover:bg-g-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
-        aria-label="Notifications, new"
-      >
-        <IconBell />
-        <span
-          class="absolute right-2.5 top-2 size-2 rounded-full bg-danger-solid ring-2 ring-surface"
-          aria-hidden="true"
-        />
-      </button>
+      <AdminReminders v-else-if="!actions" />
     </div>
   </header>
 </template>

@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import type { OrderDetails } from '~/composables/useLiveOrders'
+import type { LiveOrderDetail } from '#shared/types/admin-api'
 
-defineProps<{ money: OrderDetails['money'] }>()
+/** Money: what the customer paid, the items, and (Coming soon) what the Shop and Koko get. */
+const props = defineProps<{ total: LiveOrderDetail['total'], items: LiveOrderDetail['items'] }>()
+
+const money = (minor: number) => formatMinor(minor, props.total.currency)
 </script>
 
 <template>
@@ -9,66 +12,59 @@ defineProps<{ money: OrderDetails['money'] }>()
     class="rounded-panel border border-line bg-surface p-5 sm:p-[22px]"
     aria-labelledby="money-heading"
   >
-    <div class="flex items-baseline justify-between gap-3">
-      <h2
-        id="money-heading"
-        class="text-[17px] font-bold leading-[normal] text-ink"
-      >
-        Money
-      </h2>
-      <span
-        v-if="money.back"
-        class="text-[15px] leading-[normal] text-soft"
-      >After the change</span>
+    <h2
+      id="money-heading"
+      class="text-[17px] font-bold leading-[normal] text-ink"
+    >
+      Money
+    </h2>
+    <div class="mt-4 rounded-card bg-table-head p-3.5">
+      <p class="text-sm leading-[normal] text-soft">
+        Customer paid
+      </p>
+      <p class="mt-1 text-[22px] font-extrabold leading-[normal] tracking-[-0.02em] text-ink">
+        {{ money(total.amountMinor) }}
+      </p>
     </div>
-    <dl class="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-      <div class="rounded-card bg-table-head p-3.5">
-        <dt class="text-sm leading-[normal] text-soft">
-          Customer paid
-        </dt>
-        <dd class="mt-1 text-[22px] font-extrabold leading-[normal] tracking-[-0.02em] text-ink">
-          {{ formatKsh(money.paid) }}
-        </dd>
-        <dd class="mt-1.5 text-sm leading-[1.4] text-soft">
-          {{ money.paidNote }}
-        </dd>
-      </div>
-      <div
-        v-if="money.back"
-        class="rounded-card bg-duplicate-bg p-3.5"
+
+    <h3 class="mt-4 text-[15px] font-semibold leading-[normal] text-ink">
+      Items
+    </h3>
+    <ul
+      v-if="items.length"
+      class="mt-1"
+    >
+      <li
+        v-for="(item, index) in items"
+        :key="index"
+        class="flex items-start justify-between gap-3 border-b border-line py-3 text-[15px] leading-[1.35] last:border-0"
       >
-        <dt class="text-sm leading-[normal] text-soft">
-          Back to wallet
-        </dt>
-        <dd class="mt-1 text-[22px] font-extrabold leading-[normal] tracking-[-0.02em] text-duplicate">
-          {{ formatKsh(money.back.amount) }}
-        </dd>
-        <dd class="mt-1.5 text-sm leading-[1.4] text-soft">
-          {{ money.back.note }}
-        </dd>
-      </div>
-      <div class="rounded-card bg-table-head p-3.5">
-        <dt class="text-sm leading-[normal] text-soft">
-          Shop gets
-        </dt>
-        <dd class="mt-1 text-[22px] font-extrabold leading-[normal] tracking-[-0.02em] text-ink">
-          {{ formatKsh(money.shop) }}
-        </dd>
-        <dd class="mt-1.5 text-sm leading-[1.4] text-soft">
-          {{ money.shopNote }}
-        </dd>
-      </div>
-      <div class="rounded-card bg-g-50 p-3.5">
-        <dt class="text-sm leading-[normal] text-soft">
-          Koko gets
-        </dt>
-        <dd class="mt-1 text-[22px] font-extrabold leading-[normal] tracking-[-0.02em] text-g-700">
-          {{ formatKsh(money.koko) }}
-        </dd>
-        <dd class="mt-1.5 text-sm leading-[1.4] text-soft">
-          {{ money.kokoNote }}
-        </dd>
-      </div>
-    </dl>
+        <div class="min-w-0">
+          <p class="break-words text-ink">
+            <span class="font-semibold">{{ item.quantity }}×</span> {{ item.name }}
+          </p>
+          <p
+            v-if="itemExtras(item)"
+            class="mt-0.5 break-words text-sm text-soft"
+          >
+            {{ itemExtras(item) }}
+          </p>
+        </div>
+        <span class="shrink-0 font-semibold tabular-nums text-ink">{{ money(item.unitPriceMinor * item.quantity) }}</span>
+      </li>
+    </ul>
+    <p
+      v-else
+      class="mt-2 text-[15px] text-soft"
+    >
+      No items.
+    </p>
+
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-card border border-dashed border-field px-3.5 py-3">
+      <span class="text-[15px] leading-[normal] text-soft">Shop gets · Koko gets · delivery fee</span>
+      <BaseTag tone="warning">
+        Coming soon
+      </BaseTag>
+    </div>
   </section>
 </template>

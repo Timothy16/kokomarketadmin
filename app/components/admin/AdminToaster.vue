@@ -20,8 +20,23 @@ const { toasts, dismiss } = useToast()
         :key="toast.id"
         class="pointer-events-auto flex max-w-[480px] items-center gap-2.5 rounded-input bg-g-900 py-3 pl-4 pr-2 text-sm font-medium leading-[1.4] text-white shadow-drawer"
       >
-        <IconCheckCircleSolid class="shrink-0 text-g-300" />
+        <IconBell
+          v-if="toast.icon === 'bell'"
+          class="shrink-0 text-g-300"
+        />
+        <IconCheckCircleSolid
+          v-else
+          class="shrink-0 text-g-300"
+        />
         <span class="flex-1">{{ toast.message }}</span>
+        <NuxtLink
+          v-if="toast.action"
+          :to="toast.action.to"
+          class="shrink-0 rounded-sm px-2 py-1 font-bold text-g-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-300"
+          @click="dismiss(toast.id)"
+        >
+          {{ toast.action.label }}
+        </NuxtLink>
         <button
           type="button"
           class="grid size-7 shrink-0 place-items-center rounded-full text-nav-text hover:bg-g-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-300"

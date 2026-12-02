@@ -1,39 +1,53 @@
 <script setup lang="ts">
-import type { LiveOrder } from '~/composables/useLiveOrders'
+import type { LiveOrderDetail, LiveOrderRow } from '#shared/types/admin-api'
 
 /**
- * Delayed-order pop-up for a not-accepted order: time left, alerts sent, staff to call.
- * Times are static. TODO: Call and Resend alerts are display-only until calling is designed.
+ * Delayed-order pop-up: opens by itself on a Not accepted order. Live countdown to the accept time,
+ * the shop's phone (Call on phones, WhatsApp everywhere). "What we've sent" is Coming soon.
  */
-const props = defineProps<{ order: LiveOrder | null }>()
+const props = defineProps<{ detail: LiveOrderDetail, row: LiveOrderRow | null, now: number }>()
 const open = defineModel<boolean>('open', { default: false })
 
-const { detailsFor } = useLiveOrders()
-const details = computed(() => (props.order ? detailsFor(props.order) : null))
-const delay = computed(() => details.value?.delay)
-/** "Kitchenette hasn't accepted yet": the shop's first word. */
-const shortName = computed(() => props.order?.shop.split(' ')[0] ?? '')
+const shop = computed(() => props.detail.people.shop)
+const placedAt = computed(() => props.row?.stageEnteredAt ?? props.detail.timeline.find(event => event.type === 'placed')?.at ?? null)
+const acceptWindow = computed(() => {
+  const start = Date.parse(placedAt.value ?? '')
+  const end = Date.parse(props.row?.acceptBy ?? '')
+  return Number.isFinite(start) && Number.isFinite(end) && end > start ? { start, end } : null
+})
+const leftMs = computed(() => (acceptWindow.value && props.now ? Math.max(0, acceptWindow.value.end - props.now) : null))
+const left = computed(() => (leftMs.value === null ? '—' : countdown(leftMs.value)))
+const share = computed(() => (acceptWindow.value && leftMs.value !== null ? leftMs.value / (acceptWindow.value.end - acceptWindow.value.start) : 0))
 
-// Ring: r = 44 → circumference ≈ 276.5
+// Ring: r = 44
 const CIRCUMFERENCE = 2 * Math.PI * 44
-const dash = computed(() => `${(delay.value?.leftShare ?? 0) * CIRCUMFERENCE} ${CIRCUMFERENCE}`)
+const dash = computed(() => `${share.value * CIRCUMFERENCE} ${CIRCUMFERENCE}`)
+
+const summary = computed(() => {
+  const parts = [formatMinor(props.detail.total.amountMinor, props.detail.total.currency)]
+  if (placedAt.value) parts.push(`placed ${clockTime(placedAt.value, props.now)}`)
+  if (props.row?.acceptBy) {
+    parts.push(`${leftMs.value === 0 ? 'auto-cancels and refunds now' : `auto-cancels and refunds at ${clockTime(props.row.acceptBy, props.now)}`}`)
+  }
+  return parts.join(' · ')
+})
+
+const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`
+const whatsapp = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '')}`
 </script>
 
 <template>
   <BaseModal
     v-model:open="open"
-    :title="`${shortName} hasn't accepted yet`"
+    :title="`${shop.name} hasn't accepted yet`"
     wide
   >
     <template #header="{ titleId, close }">
-      <header
-        v-if="order && delay"
-        class="relative flex flex-col gap-4 border-b border-danger-line bg-row-problem px-5 pb-5 pt-6 sm:flex-row sm:items-center sm:gap-5 sm:px-[19px] sm:py-[19px]"
-      >
+      <header class="relative flex flex-col gap-4 border-b border-danger-line bg-row-problem px-5 pb-5 pt-6 sm:flex-row sm:items-center sm:gap-5 sm:px-[19px] sm:py-[19px]">
         <div
           class="relative grid size-[100px] shrink-0 place-items-center"
           role="img"
-          :aria-label="`${delay.left} left`"
+          :aria-label="leftMs === null ? 'Time left unknown' : `${left} left to accept`"
         >
           <svg
             viewBox="0 0 100 100"
@@ -49,6 +63,7 @@ const dash = computed(() => `${(delay.value?.leftShare ?? 0) * CIRCUMFERENCE} ${
               class="stroke-danger-bg"
             />
             <circle
+              v-if="share > 0"
               cx="50"
               cy="50"
               r="44"
@@ -60,25 +75,25 @@ const dash = computed(() => `${(delay.value?.leftShare ?? 0) * CIRCUMFERENCE} ${
             />
           </svg>
           <span
-            class="relative text-center leading-none text-danger"
+            class="relative text-center leading-none text-danger tabular-nums"
             aria-hidden="true"
           >
-            <span class="block text-[22px] font-extrabold tracking-[-0.02em]">{{ delay.left }}</span>
+            <span class="block text-[22px] font-extrabold tracking-[-0.02em]">{{ left }}</span>
             <span class="mt-1 block text-[11px]">left</span>
           </span>
         </div>
         <div class="min-w-0 pr-10">
           <p class="text-xs font-bold uppercase leading-[normal] tracking-[0.08em] text-danger">
-            Not accepted · {{ order.id }}
+            Not accepted · {{ detail.code }}
           </p>
           <h2
             :id="titleId"
-            class="mt-1.5 text-[22px] font-extrabold leading-[1.2] tracking-[-0.03em] text-ink sm:text-h2 sm:leading-[1.2]"
+            class="mt-1.5 break-words text-[22px] font-extrabold leading-[1.2] tracking-[-0.03em] text-ink sm:text-h2 sm:leading-[1.2]"
           >
-            {{ shortName }} hasn't accepted yet
+            {{ shop.name }} hasn't accepted yet
           </h2>
           <p class="mt-1.5 text-[15px] leading-[1.4] text-danger">
-            {{ formatKsh(order.total) }} · placed {{ delay.placed }} · auto-cancels and refunds at {{ delay.autoCancel }}
+            {{ summary }}
           </p>
         </div>
         <button
@@ -92,65 +107,57 @@ const dash = computed(() => `${(delay.value?.leftShare ?? 0) * CIRCUMFERENCE} ${
       </header>
     </template>
 
-    <template v-if="order && details && delay">
+    <div class="flex flex-wrap items-center gap-2">
       <h3 class="text-[15px] font-semibold leading-[normal] text-ink">
         What we've sent
       </h3>
-      <ul class="mt-3 flex flex-wrap gap-2">
-        <li
-          v-for="alert in delay.sent"
-          :key="alert.label"
-          class="flex h-[30px] items-center gap-2 rounded-input bg-chip px-3 text-sm font-semibold leading-[normal] text-ink"
-        >
-          <span
-            class="size-2 rounded-full"
-            :class="alert.ok ? 'bg-success' : 'bg-faint'"
-            aria-hidden="true"
-          />
-          {{ alert.label }}<span class="sr-only">{{ alert.ok ? '' : ' (not seen)' }}</span>
-        </li>
-      </ul>
+      <BaseTag tone="warning">
+        Coming soon
+      </BaseTag>
+    </div>
 
-      <h3 class="mt-6 text-[15px] font-semibold leading-[normal] text-ink">
-        Call the store
-      </h3>
-      <ul class="mt-1">
-        <li
-          v-for="(person, index) in details.shop.staff"
-          :key="person.phone"
-          class="flex items-center gap-3 border-b border-line py-3 last:border-0"
-        >
-          <div class="min-w-0 flex-1">
-            <p class="text-base font-bold leading-[normal] text-ink">
-              {{ person.name }} · {{ person.role }}
-            </p>
-            <p class="mt-1 text-sm leading-[normal] text-soft">
-              {{ person.phone }}<template v-if="person.note">
-                · {{ person.note }}
-              </template>
-            </p>
-          </div>
-          <button
-            type="button"
-            class="flex h-[38px] shrink-0 items-center gap-2 rounded-sm px-3.5 text-[15px] font-bold leading-[normal] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-g-500/30"
-            :class="index === 0 ? 'bg-primary text-white hover:brightness-95' : 'bg-g-50 text-g-700 hover:bg-g-100'"
-            :aria-label="`Call ${person.name}, ${person.phone}`"
-          >
-            <IconCall :size="15" />
-            Call
-          </button>
-        </li>
-      </ul>
-    </template>
+    <h3 class="mt-6 text-[15px] font-semibold leading-[normal] text-ink">
+      Call the store
+    </h3>
+    <div
+      v-if="shop.phone"
+      class="mt-1 flex items-center gap-3 py-3"
+    >
+      <div class="min-w-0 flex-1">
+        <p class="break-words text-base font-bold leading-[normal] text-ink">
+          {{ shop.name }}
+        </p>
+        <p class="mt-1 text-sm leading-[normal] text-soft">
+          {{ shop.phone }}
+        </p>
+      </div>
+      <a
+        :href="tel(shop.phone)"
+        class="flex h-[38px] shrink-0 items-center gap-2 rounded-sm bg-primary px-3.5 text-[15px] font-bold leading-[normal] text-white hover:brightness-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-g-500/30 sm:hidden"
+        :aria-label="`Call ${shop.name}, ${shop.phone}`"
+      >
+        <IconCall :size="15" />
+        Call
+      </a>
+      <a
+        :href="whatsapp(shop.phone)"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex h-[38px] shrink-0 items-center gap-2 rounded-sm bg-g-50 px-3.5 text-[15px] font-bold leading-[normal] text-g-700 hover:bg-g-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-g-500/30"
+        :aria-label="`Message ${shop.name} on WhatsApp (opens in a new tab)`"
+      >
+        <IconWhatsapp :size="15" />
+        <span class="hidden min-[420px]:inline">Message</span>
+      </a>
+    </div>
+    <p
+      v-else
+      class="mt-2 text-[15px] leading-[1.4] text-soft"
+    >
+      This Shop has no phone number on file.
+    </p>
 
     <template #footer>
-      <BaseButton
-        variant="secondary"
-        class="flex-1"
-      >
-        <IconWhatsapp :size="18" />
-        Resend alerts
-      </BaseButton>
       <BaseButton
         variant="secondary"
         class="flex-1"

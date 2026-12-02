@@ -1,30 +1,26 @@
 <script setup lang="ts">
-import type { LiveOrder, OrdersTab } from '~/composables/useLiveOrders'
+import type { LiveOrderRow, LiveOrdersTab } from '#shared/types/admin-api'
 
-/** Live orders rows (xl). `head` = show column headings (the "Needs attention" box has none). */
-withDefaults(defineProps<{ orders: readonly LiveOrder[], tab: OrdersTab, caption: string, head?: boolean }>(), { head: false })
-defineEmits<{ callShop: [order: LiveOrder] }>()
+/** Live orders rows (xl and up). Phones and tablets get OrdersCard. */
+defineProps<{ orders: readonly LiveOrderRow[], tab: LiveOrdersTab, now: number, late: ReadonlySet<string> }>()
 </script>
 
 <template>
   <table class="w-full table-fixed text-left">
     <caption class="sr-only">
-      {{ caption }}
+      Live orders
     </caption>
     <colgroup>
       <col class="w-[10.5%]">
-      <col class="w-[14.5%]">
-      <col class="w-[10.5%]">
+      <col class="w-[17%]">
+      <col class="w-[15%]">
       <col class="w-[10%]">
-      <col class="w-[15.5%]">
-      <col class="w-[11.5%]">
+      <col class="w-[17%]">
+      <col class="w-[15%]">
       <col>
     </colgroup>
-    <thead
-      v-if="head"
-      class="bg-table-head"
-    >
-      <tr class="h-[46px] border-b border-line text-xs uppercase tracking-[0.03em] text-soft">
+    <thead class="bg-table-head">
+      <tr class="h-[46px] border-b border-line text-xs uppercase tracking-[0.03em] text-faint">
         <th
           scope="col"
           class="pl-[21px] font-bold"
@@ -59,7 +55,13 @@ defineEmits<{ callShop: [order: LiveOrder] }>()
           scope="col"
           class="font-bold"
         >
-          Paid with
+          <span class="flex items-center gap-2">
+            Paid with
+            <BaseTag
+              tone="warning"
+              class="normal-case tracking-normal"
+            >Coming soon</BaseTag>
+          </span>
         </th>
         <th scope="col">
           <span class="sr-only">Actions</span>
@@ -72,31 +74,20 @@ defineEmits<{ callShop: [order: LiveOrder] }>()
         :key="order.id"
         class="border-b border-line last:border-0"
       >
-        <td class="h-[62px] py-2.5 pl-[21px] pr-3 leading-[normal]">
-          <p class="text-[15px] font-bold text-ink">
-            {{ order.id }}
-          </p>
-          <p
-            v-if="order.orderNote"
-            class="mt-1 truncate text-table text-faint"
-          >
-            {{ order.orderNote }}
-          </p>
+        <td class="h-[62px] py-2.5 pl-[21px] pr-3 text-[15px] font-bold leading-[normal] text-ink">
+          {{ order.code }}
         </td>
         <td class="py-2.5 pr-3 leading-[normal]">
-          <p class="text-[15px] font-semibold text-ink">
-            {{ order.shop }}
+          <p class="truncate text-[15px] font-semibold text-ink">
+            {{ order.shopName }}
           </p>
-          <p
-            v-if="order.shopNote"
-            class="mt-1 truncate text-table text-soft"
-          >
-            {{ order.shopNote }}
+          <p class="mt-1 truncate text-table text-soft">
+            {{ shopNote(order, now) }}
           </p>
         </td>
         <td class="py-2.5 pr-3 leading-[normal]">
           <p class="truncate text-[15px] font-semibold text-ink">
-            {{ order.customer }}
+            {{ order.customerName }}
           </p>
           <p class="mt-1 truncate text-table text-soft">
             {{ order.area }}
@@ -106,23 +97,16 @@ defineEmits<{ callShop: [order: LiveOrder] }>()
           <OrdersStageTag :stage="order.stage" />
         </td>
         <td class="py-2.5 pr-3">
-          <OrdersTime
-            :text="timeText(order, tab)"
-            :tone="order.timeTone"
-          />
+          <OrdersTime v-bind="timeCell(order, tab, now, late.has(order.id))" />
         </td>
-        <td class="truncate py-2.5 pr-3 text-[15px] leading-[normal] text-soft">
-          {{ order.paidWith }}
+        <td class="py-2.5 pr-3 text-[15px] text-faint">
+          <span aria-hidden="true">—</span><span class="sr-only">Coming soon</span>
         </td>
         <td class="py-2.5 pr-[21px]">
-          <div class="flex flex-wrap justify-end gap-1.5">
-            <OrdersAction
-              v-for="action in orderActions(order)"
-              :key="action.kind"
-              :kind="action.kind"
-              :primary="action.primary"
-              :order="order.id"
-              @call-shop="$emit('callShop', order)"
+          <div class="flex justify-end">
+            <OrdersOpen
+              :id="order.id"
+              :code="order.code"
             />
           </div>
         </td>

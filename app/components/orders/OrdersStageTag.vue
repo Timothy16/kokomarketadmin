@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import type { OrderStage } from '~/composables/useLiveOrders'
+import type { LiveOrderStage } from '#shared/types/admin-api'
 
-defineProps<{ stage: OrderStage }>()
-
-const TONES = { 'new': 'danger', 'preparing': 'warning', 'on-the-way': 'info', 'delivered': 'success' } as const
+defineProps<{ stage: LiveOrderStage }>()
 </script>
 
 <template>
-  <BaseTag :tone="TONES[stage]">
-    {{ STAGE_LABELS[stage] }}
+  <BaseTag :tone="STAGE_TAGS[stage].tone">
+    {{ STAGE_TAGS[stage].label }}
   </BaseTag>
 </template>

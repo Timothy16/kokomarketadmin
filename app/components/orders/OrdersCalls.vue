@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import type { OrderCall } from '~/composables/useLiveOrders'
+import type { OrderCallView } from '~/composables/useLiveOrders'
 
-defineProps<{ calls: readonly OrderCall[] }>()
+/** "Calls and notes": newest first. `canLog` shows Log a call (orders.manage). */
+withDefaults(defineProps<{ calls: readonly OrderCallView[], canLog?: boolean }>(), { canLog: true })
 defineEmits<{ log: [] }>()
-
-const { byUsername } = useAdminLookup()
-const outcome = (value: OrderCall['outcome']) => CALL_OUTCOMES.find(option => option.value === value)!
 </script>
 
 <template>
@@ -21,6 +19,7 @@ const outcome = (value: OrderCall['outcome']) => CALL_OUTCOMES.find(option => op
         Calls and notes
       </h2>
       <BaseButton
+        v-if="canLog"
         variant="secondary"
         size="md"
         class="w-full text-[15px] sm:w-[217px]"
@@ -37,21 +36,29 @@ const outcome = (value: OrderCall['outcome']) => CALL_OUTCOMES.find(option => op
         class="flex gap-3 border-b border-line py-4 last:border-0 last:pb-0"
       >
         <AdminAvatar
-          :name="byUsername(call.admin)?.firstName ?? call.admin"
-          :src="byUsername(call.admin)?.avatar"
-          :tone="byUsername(call.admin)?.tone"
+          :name="call.by"
           size="sm"
         />
         <div class="min-w-0">
           <p class="flex flex-wrap items-center gap-x-2 gap-y-1 leading-[normal]">
-            <span class="text-base font-bold text-ink">{{ byUsername(call.admin) ? fullName(byUsername(call.admin)!) : call.admin }}</span>
-            <span class="text-sm text-faint">{{ call.time }}</span>
-            <BaseTag :tone="outcome(call.outcome).tone">
-              {{ outcome(call.outcome).tag }}
+            <span class="text-base font-bold text-ink">{{ call.by }}</span>
+            <span class="text-sm text-faint">{{ call.at }}</span>
+            <BaseTag :tone="call.tag.tone">
+              {{ call.tag.label }}
             </BaseTag>
           </p>
-          <p class="mt-1.5 text-[15px] leading-[1.4] text-ink">
+          <p class="mt-1.5 break-words text-[15px] leading-[1.4] text-ink">
             {{ call.text }}
+          </p>
+          <p
+            v-if="call.reminder"
+            class="mt-1.5 flex items-center gap-1.5 text-sm leading-[normal] text-soft"
+          >
+            <IconBell
+              :size="14"
+              class="shrink-0"
+            />
+            {{ call.reminder }}
           </p>
         </div>
       </li>

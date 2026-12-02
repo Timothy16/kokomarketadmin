@@ -1,88 +1,19 @@
-export type OrderStage = 'new' | 'preparing' | 'on-the-way' | 'delivered'
-export type TimeTone = 'danger' | 'warning' | 'normal'
-export type OrdersTab = 'all' | OrderStage
+import type { MaybeRefOrGetter } from 'vue'
+import type {
+  CallContact,
+  CallOutcome,
+  LiveOrderCallLog,
+  LiveOrderCallLogBody,
+  LiveOrderDetail,
+  LiveOrderEvent,
+  LiveOrderReminder,
+  LiveOrderRow,
+  LiveOrdersResponse,
+  LiveOrderStage,
+  LiveOrdersTab,
+} from '#shared/types/admin-api'
 
-export interface LiveOrder {
-  id: string
-  shop: string
-  /** Second line under the shop: "Owner + 2 staff alerted", "Ready by 8:10 PM", "Rider left 7:44 PM". */
-  shopNote?: string
-  /** Second line under the order number: "Kevin calling". */
-  orderNote?: string
-  customer: string
-  area: string
-  stage: OrderStage
-  /** Time in stage (static until the API is connected). Delivered orders use `confirmsAt`. */
-  time: string
-  timeTone: TimeTone
-  /** Delivered orders confirm by themselves at this time ("8:12"). */
-  confirmsAt?: string
-  paidWith: string
-  total: number
-  /** Not accepted, or late: shown in "Needs attention" and counted on the sidebar badge. */
-  attention: boolean
-}
-
-export const STAGE_LABELS: Record<OrderStage, string> = {
-  'new': 'New',
-  'preparing': 'Preparing',
-  'on-the-way': 'On the way',
-  'delivered': 'Delivered',
-}
-
-/** Time column heading per tab. */
-export const TIME_HEADINGS: Record<OrdersTab, string> = {
-  'all': 'Time in stage',
-  'new': 'Time in stage',
-  'preparing': 'Time in stage',
-  'on-the-way': 'Time on the road',
-  'delivered': 'Confirms by itself',
-}
-
-/** What the time column says for an order on a tab ("Auto-confirms 8:12" on All live, "Confirms 8:12" on its own tab). */
-export function timeText(order: LiveOrder, tab: OrdersTab) {
-  if (order.stage !== 'delivered') return order.time
-  return tab === 'delivered' ? `Confirms ${order.confirmsAt}` : `Auto-confirms ${order.confirmsAt}`
-}
-
-export type OrderActionKind = 'call-shop' | 'call-customer' | 'resend' | 'open'
-export interface OrderAction {
-  kind: OrderActionKind
-  primary?: boolean
-}
-
-/** Row buttons: "Needs attention" rows lead with a green Call Shop; the rest get Open. */
-export function orderActions(order: LiveOrder): OrderAction[] {
-  if (!order.attention) return [{ kind: 'open' }]
-  switch (order.stage) {
-    case 'new': return [{ kind: 'call-shop', primary: true }, { kind: 'resend' }]
-    case 'on-the-way': return [{ kind: 'call-shop', primary: true }, { kind: 'call-customer' }]
-    default: return [{ kind: 'call-shop', primary: true }, { kind: 'open' }]
-  }
-}
-
-// TODO: connect API. Sample orders from the Live orders designs (17 live, as in the tabs).
-const SAMPLE: LiveOrder[] = [
-  { id: 'KM-20492', shop: 'Kitchenette Nairobi', shopNote: 'Owner + 2 staff alerted', orderNote: 'Kevin calling', customer: 'James O.', area: 'Kilimani', stage: 'new', time: '3:48 of 5:00', timeTone: 'danger', paidWith: 'KES wallet', total: 3100, attention: true },
-  { id: 'KM-20481', shop: 'Kitchenette Nairobi', shopNote: 'Rider left 7:31 PM', customer: 'Tobi A.', area: 'Lavington', stage: 'on-the-way', time: '48 min', timeTone: 'warning', paidWith: 'M-Pesa', total: 2650, attention: true },
-  { id: 'KM-20490', shop: 'Mama Put Westlands', shopNote: 'Ready time was 7:56', customer: 'Grace N.', area: 'Westlands', stage: 'preparing', time: '11 min late', timeTone: 'warning', paidWith: 'Card · KES', total: 2340, attention: true },
-  { id: 'KM-20494', shop: 'Eko Market Kilimani', shopNote: 'Ready by 8:10 PM', customer: 'Mary W.', area: 'Kilimani', stage: 'preparing', time: '14 min', timeTone: 'normal', paidWith: 'USDT', total: 4180, attention: false },
-  { id: 'KM-20495', shop: 'Suya Spot Lavington', shopNote: 'Ready by 8:15 PM', customer: 'Ifeoma D.', area: 'Lavington', stage: 'preparing', time: '9 min', timeTone: 'normal', paidWith: 'M-Pesa', total: 1890, attention: false },
-  { id: 'KM-20496', shop: 'Naija Foodstuff Hub', shopNote: 'Swap sent to customer', customer: 'Ade B.', area: 'Kileleshwa', stage: 'preparing', time: '6 min', timeTone: 'normal', paidWith: 'Pay with Naira', total: 3420, attention: false },
-  { id: 'KM-20497', shop: 'Kitchenette Nairobi', shopNote: 'Ready by 8:25 PM', customer: 'Brian M.', area: 'Kilimani', stage: 'preparing', time: '4 min', timeTone: 'normal', paidWith: 'KES wallet', total: 2210, attention: false },
-  { id: 'KM-20498', shop: 'Mama Put Westlands', shopNote: 'Ready by 8:30 PM', customer: 'Zainab H.', area: 'Parklands', stage: 'preparing', time: '2 min', timeTone: 'normal', paidWith: 'Card · KES', total: 1760, attention: false },
-  { id: 'KM-20487', shop: 'Eko Market Kilimani', shopNote: 'Rider left 7:44 PM', customer: 'Samuel K.', area: 'Hurlingham', stage: 'on-the-way', time: '23 min', timeTone: 'normal', paidWith: 'KES wallet', total: 2980, attention: false },
-  { id: 'KM-20489', shop: 'Mama Put Westlands', shopNote: 'Rider left 7:49 PM', customer: 'Lilian A.', area: 'Westlands', stage: 'on-the-way', time: '18 min', timeTone: 'normal', paidWith: 'M-Pesa', total: 2140, attention: false },
-  { id: 'KM-20491', shop: 'Suya Spot Lavington', shopNote: 'Rider left 7:55 PM', customer: 'Chidi E.', area: 'Lavington', stage: 'on-the-way', time: '12 min', timeTone: 'normal', paidWith: 'Points + KES', total: 2560, attention: false },
-  { id: 'KM-20493', shop: 'Naija Foodstuff Hub', shopNote: 'Rider left 8:01 PM', customer: 'Funke O.', area: 'Kileleshwa', stage: 'on-the-way', time: '6 min', timeTone: 'normal', paidWith: 'Pay with Naira', total: 3870, attention: false },
-  { id: 'KM-20486', shop: 'Kitchenette Nairobi', shopNote: 'Delivered 7:12 PM', customer: 'Ruth K.', area: 'Hurlingham', stage: 'delivered', time: '', confirmsAt: '8:12', timeTone: 'normal', paidWith: 'KES wallet', total: 2430, attention: false },
-  { id: 'KM-20484', shop: 'Suya Spot Lavington', shopNote: 'Delivered 7:26 PM', customer: 'Daniel W.', area: 'Lavington', stage: 'delivered', time: '', confirmsAt: '8:26', timeTone: 'normal', paidWith: 'M-Pesa', total: 1980, attention: false },
-  { id: 'KM-20483', shop: 'Mama Put Westlands', shopNote: 'Delivered 7:38 PM', customer: 'Amina S.', area: 'Westlands', stage: 'delivered', time: '', confirmsAt: '8:38', timeTone: 'normal', paidWith: 'Card · KES', total: 2760, attention: false },
-  { id: 'KM-20485', shop: 'Eko Market Kilimani', shopNote: 'Delivered 7:47 PM', customer: 'Peter N.', area: 'Kilimani', stage: 'delivered', time: '', confirmsAt: '8:47', timeTone: 'normal', paidWith: 'USDT', total: 3340, attention: false },
-  { id: 'KM-20488', shop: 'Naija Foodstuff Hub', shopNote: 'Delivered 7:58 PM', customer: 'Joy E.', area: 'Kileleshwa', stage: 'delivered', time: '', confirmsAt: '8:58', timeTone: 'normal', paidWith: 'Points + KES', total: 2890, attention: false },
-]
-
-// ——— Order details ———
+// ——— Shared view types (also used by the Riders order page) ———
 
 export type StepState = 'done' | 'changed' | 'current' | 'todo'
 export interface TimelineStep {
@@ -91,219 +22,605 @@ export interface TimelineStep {
   state: StepState
 }
 
-export interface ShopStaff {
+/** A row of the People card. Call / Message show only when there is a phone. */
+export interface OrderPerson {
+  role: 'Shop' | 'Rider' | 'Customer'
   name: string
-  role: string
-  phone: string
-  note?: string
+  line?: string
+  phone: string | null
+  image?: string
 }
 
-export interface OrderDetails {
-  status: { label: string, tone: 'danger' | 'warning' | 'info' | 'success' }
-  timeline: TimelineStep[]
-  shop: { name: string, line: string, logo?: string, staff: ShopStaff[] }
-  rider?: { name: string, line: string, photo?: string }
-  customer: { name: string, line: string, photo?: string }
-  money: {
-    paid: number
-    paidNote: string
-    back?: { amount: number, note: string }
-    shop: number
-    shopNote: string
-    koko: number
-    kokoNote: string
-  }
-  /** Full refund on cancel: what goes back to the KES wallet and in points. */
-  refund: { wallet: number, points: number }
-  /** Not accepted: the delayed-order pop-up. */
-  delay?: {
-    left: string
-    /** Share of the 5 minutes still left, 0–1 (ring). */
-    leftShare: number
-    placed: string
-    autoCancel: string
-    sent: { label: string, ok: boolean }[]
-  }
+export type TagTone = 'danger' | 'warning' | 'info' | 'success'
+
+/** A row of "Calls and notes". */
+export interface OrderCallView {
+  id: string
+  by: string
+  /** Display time, e.g. "7:58 PM". */
+  at: string
+  tag: { label: string, tone: TagTone }
+  text: string
+  /** "Check again at 9:17 AM". */
+  reminder?: string
 }
 
-const SHOPS: Record<string, { line: string, logo?: string, staff: ShopStaff[] }> = {
-  'Kitchenette Nairobi': {
-    line: 'Opposite Yaya Centre',
-    logo: '/images/demo/kitchenette-logo.png',
-    staff: [
-      { name: 'Grace', role: 'front desk', phone: '+254 733 902 551', note: 'read WhatsApp 1 min ago' },
-      { name: 'Chinedu', role: 'kitchen', phone: '+254 722 418 104' },
-      { name: 'Adaeze', role: 'owner', phone: '+254 712 345 678' },
-    ],
-  },
-  'Mama Put Westlands': {
-    line: 'Near Sarit Centre',
-    staff: [{ name: 'Bisi', role: 'front desk', phone: '+254 711 220 431' }, { name: 'Emeka', role: 'owner', phone: '+254 720 118 902' }],
-  },
-  'Eko Market Kilimani': {
-    line: 'Argwings Kodhek Road',
-    staff: [{ name: 'Wanjiru', role: 'front desk', phone: '+254 745 330 218' }, { name: 'Tunde', role: 'owner', phone: '+254 701 552 870' }],
-  },
-  'Suya Spot Lavington': {
-    line: 'Lavington Green',
-    staff: [{ name: 'Musa', role: 'grill', phone: '+254 768 214 509' }, { name: 'Halima', role: 'owner', phone: '+254 722 903 114' }],
-  },
-  'Naija Foodstuff Hub': {
-    line: 'Kileleshwa, off Othaya Road',
-    staff: [{ name: 'Ngozi', role: 'front desk', phone: '+254 790 441 336' }, { name: 'Obi', role: 'owner', phone: '+254 712 660 427' }],
-  },
-}
+// ——— Labels ———
 
-/** KM-20490 exactly as in the Order details design. */
-const DESIGN_DETAILS: OrderDetails = {
-  status: { label: 'To customer · 14 min', tone: 'info' },
-  timeline: [
-    { title: 'Paid · M-Pesa · delivery', sub: '7:31 PM · KSh 2,340', state: 'done' },
-    { title: 'Accepted by Chinedu on WhatsApp', sub: '7:32 PM · ready in 25 min · rider requested', state: 'done' },
-    { title: 'Peter M. accepted the ride', sub: '7:33 PM · must reach the shop by 7:50', state: 'done' },
-    { title: 'Shop removed 2× fried plantain', sub: '7:40 PM · "finished for today" · KSh 440 to customer\'s market wallet', state: 'changed' },
-    { title: 'Peter M. at the shop', sub: '7:49 PM · on time', state: 'done' },
-    { title: 'Collected', sub: '7:57 PM', state: 'done' },
-    { title: 'To customer', sub: 'Riverside Gardens, Kilimani · 3.4 km', state: 'current' },
-    { title: 'Delivered', sub: 'Rider confirms, customer asked too', state: 'todo' },
-  ],
-  shop: { name: 'Kitchenette Kilimani', line: 'Opposite Yaya Centre · Chinedu, Grace', logo: '/images/demo/kitchenette-logo.png', staff: SHOPS['Kitchenette Nairobi']!.staff },
-  // Demo photos reuse the admin avatars.
-  rider: { name: 'Peter Mwangi · KMFG 213C', line: 'Collected 7:57 PM · no live location', photo: '/images/demo/avatar-martin-koko.jpg' },
-  customer: { name: 'James O. · +254 722 ••• 310', line: 'Apt 4B, Riverside Gardens · "call at the gate"', photo: '/images/demo/avatar-james-oyewale.jpg' },
-  money: {
-    paid: 2340,
-    paidNote: 'Food 2,090 + pack 100 + delivery 150',
-    back: { amount: 440, note: 'Plantain removed' },
-    shop: 1600,
-    shopNote: 'Food 1,500 + pack 100',
-    koko: 300,
-    kokoNote: '10% KSh 150 + delivery KSh 150',
-  },
-  refund: { wallet: 2310, points: 1250 },
-}
-
-const DESIGN_DELAY: OrderDetails['delay'] = {
-  left: '1:12',
-  leftShare: 72 / 300,
-  placed: '7:40 PM',
-  autoCancel: '7:45 PM',
-  sent: [
-    { label: 'WhatsApp · Chinedu · delivered', ok: true },
-    { label: 'WhatsApp · Grace · read', ok: true },
-    { label: 'SMS · both', ok: true },
-    { label: 'Email', ok: true },
-    { label: 'Dashboard sound · tab closed', ok: false },
-  ],
-}
-
-const fmt = (n: number) => n.toLocaleString('en-KE')
-
-/** Details for any order: the design sample for KM-20490, built from the row for the rest. */
-function buildDetails(order: LiveOrder): OrderDetails {
-  if (order.id === 'KM-20490') return DESIGN_DETAILS
-  const shop = SHOPS[order.shop] ?? { line: order.area, staff: [] }
-  const food = order.total - 250
-  const commission = Math.round(food / 11)
-  const reached = { 'new': 1, 'preparing': 2, 'on-the-way': 4, 'delivered': 6 }[order.stage]
-  const titles: [string, string][] = [
-    [`Paid · ${order.paidWith} · delivery`, formatKsh(order.total)],
-    ['Accepted by the shop', order.stage === 'new' ? 'Waiting · auto-cancels after 5 minutes' : 'Ready time agreed · rider requested'],
-    ['Preparing', order.stage === 'preparing' ? order.shopNote ?? '' : ''],
-    ['Collected', order.stage === 'on-the-way' ? order.shopNote ?? '' : ''],
-    ['To customer', order.area],
-    ['Delivered', order.stage === 'delivered' ? `${order.shopNote} · confirms by itself at ${order.confirmsAt}` : 'Rider confirms, customer asked too'],
-  ]
-  const timeline = titles.map(([title, sub], index): TimelineStep => ({
-    title,
-    sub,
-    state: index < reached ? 'done' : index === reached ? 'current' : 'todo',
-  }))
-  const status: OrderDetails['status'] = {
-    'new': { label: `Not accepted · ${order.time}`, tone: 'danger' as const },
-    'preparing': { label: `Preparing · ${order.time}`, tone: 'warning' as const },
-    'on-the-way': { label: `To customer · ${order.time}`, tone: 'info' as const },
-    'delivered': { label: `Delivered · confirms ${order.confirmsAt}`, tone: 'success' as const },
-  }[order.stage]
-  const points = order.paidWith.includes('Points') ? 2000 : 0
-  return {
-    status,
-    timeline,
-    shop: { name: order.shop, line: `${shop.line} · ${shop.staff.map(person => person.name).join(', ')}`, logo: shop.logo, staff: shop.staff },
-    rider: reached >= 3 ? { name: 'Peter Mwangi · KMFG 213C', line: order.shopNote ?? '', photo: '/images/demo/avatar-martin-koko.jpg' } : undefined,
-    customer: { name: order.customer, line: order.area },
-    money: {
-      paid: order.total,
-      paidNote: `Food ${fmt(food)} + pack 100 + delivery 150`,
-      shop: food - commission + 100,
-      shopNote: `Food ${fmt(food - commission)} + pack 100`,
-      koko: commission + 150,
-      kokoNote: `10% ${formatKsh(commission)} + delivery KSh 150`,
-    },
-    refund: { wallet: order.total - points / 10, points },
-    delay: order.stage === 'new'
-      ? { ...DESIGN_DELAY!, sent: order.shop === 'Kitchenette Nairobi' ? DESIGN_DELAY!.sent : [{ label: 'WhatsApp · sent', ok: true }, { label: 'SMS · sent', ok: true }] }
-      : undefined,
-  }
-}
-
-// ——— Calls and notes ———
-
-export type CallOutcome = 'answered' | 'no-answer' | 'wrong-number' | 'closed'
-export const CALL_OUTCOMES: { value: CallOutcome, label: string, tag: string, tone: 'success' | 'danger' | 'warning' }[] = [
-  { value: 'answered', label: 'Answered · sorting it', tag: 'Answered', tone: 'success' },
-  { value: 'no-answer', label: 'No answer', tag: 'No answer', tone: 'danger' },
-  { value: 'wrong-number', label: 'Wrong or switched off', tag: 'Wrong number', tone: 'danger' },
-  { value: 'closed', label: 'Store says it\'s closed', tag: 'Closed', tone: 'warning' },
+export const LIVE_TABS: { value: LiveOrdersTab, label: string }[] = [
+  { value: 'all_live', label: 'All live' },
+  { value: 'not_accepted', label: 'Not accepted' },
+  { value: 'preparing', label: 'Preparing' },
+  { value: 'on_the_way', label: 'On the way' },
+  { value: 'awaiting_confirm', label: 'Awaiting confirm' },
 ]
 
-export interface OrderCall {
-  id: string
-  admin: string // username
-  time: string // "7:58 PM"
-  outcome: CallOutcome
-  text: string
+/** Stage tags as in the design ("New", "Delivered"). */
+export const STAGE_TAGS: Record<LiveOrderStage, { label: string, tone: TagTone }> = {
+  not_accepted: { label: 'New', tone: 'danger' },
+  preparing: { label: 'Preparing', tone: 'warning' },
+  on_the_way: { label: 'On the way', tone: 'info' },
+  awaiting_confirm: { label: 'Delivered', tone: 'success' },
+}
+
+/** The order page's status tag ("To customer · 14 min"). */
+const STATUS_LABELS: Record<LiveOrderStage, string> = {
+  not_accepted: 'Not accepted',
+  preparing: 'Preparing',
+  on_the_way: 'To customer',
+  awaiting_confirm: 'Delivered',
+}
+
+/** Time column heading per tab. */
+export const TIME_HEADINGS: Record<LiveOrdersTab, string> = {
+  all_live: 'Time in stage',
+  not_accepted: 'Time to accept',
+  preparing: 'Ready time',
+  on_the_way: 'Time on the road',
+  awaiting_confirm: 'Confirms by itself',
+}
+
+const REASONS: Record<string, { label: string, tone: TagTone }> = {
+  acceptance_delayed: { label: 'Not accepted in time', tone: 'danger' },
+  preparation_overdue: { label: 'Preparation overdue', tone: 'warning' },
+  delivery_overdue: { label: 'Delivery overdue', tone: 'warning' },
+}
+
+/** "preparation_overdue" → its tag; an unknown reason is shown as words. */
+export function alertReason(reason: string) {
+  return REASONS[reason] ?? { label: humanize(reason), tone: 'warning' as const }
+}
+
+export const CALL_OUTCOMES: { value: CallOutcome, label: string, tag: string, tone: TagTone }[] = [
+  { value: 'reached', label: 'Answered · sorting it', tag: 'Answered', tone: 'success' },
+  { value: 'no_answer', label: 'No answer', tag: 'No answer', tone: 'danger' },
+  { value: 'busy', label: 'Line busy', tag: 'Busy', tone: 'warning' },
+  { value: 'voicemail', label: 'Went to voicemail', tag: 'Voicemail', tone: 'warning' },
+]
+
+const CONTACT_WORDS: Record<CallContact, string> = { shop: 'the shop', customer: 'the customer', rider: 'the rider' }
+
+const humanize = (value: string) => {
+  const words = value.replace(/[_-]+/g, ' ').trim()
+  return words ? words[0]!.toUpperCase() + words.slice(1) : 'Update'
+}
+
+// ——— Time ———
+
+const MINUTE = 60_000
+const time = (iso: string | null | undefined) => (iso ? Date.parse(iso) : Number.NaN)
+const nairobiDay = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: NAIROBI_TIME_ZONE })
+
+/** "7:31 PM", or "29 Nov, 7:31 PM" when not today (Nairobi time). */
+export function clockTime(iso: string | null | undefined, now: number) {
+  const at = time(iso)
+  if (!Number.isFinite(at)) return '—'
+  const date = new Date(at)
+  const hours = date.toLocaleTimeString('en-US', { timeZone: NAIROBI_TIME_ZONE, hour: 'numeric', minute: '2-digit' })
+  if (!now || nairobiDay(at) === nairobiDay(now)) return hours
+  return `${date.toLocaleDateString('en-GB', { timeZone: NAIROBI_TIME_ZONE, day: 'numeric', month: 'short' })}, ${hours}`
+}
+
+/** "6 min", "1 h 12 min", "2 d 3 h". */
+export function duration(ms: number) {
+  const minutes = Math.max(0, Math.floor(ms / MINUTE))
+  if (minutes < 60) return `${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`
+  const days = Math.floor(hours / 24)
+  return hours % 24 ? `${days} d ${hours % 24} h` : `${days} d`
+}
+
+/** Countdown "3:48" (minutes:seconds); hours are added past 60 minutes. */
+export function countdown(ms: number) {
+  const seconds = Math.max(0, Math.floor(ms / 1000))
+  const s = String(seconds % 60).padStart(2, '0')
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes}:${s}`
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}:${s}`
+}
+
+export type TimeTone = 'danger' | 'warning' | 'normal'
+
+/**
+ * The Time column. Not accepted: time used of the time to accept; Preparing: until the ready time,
+ * then time in stage once marked ready; On the way: time in stage; Awaiting confirm: auto-confirm time.
+ * `late` = the order is in Needs attention.
+ */
+export function timeCell(row: LiveOrderRow, tab: LiveOrdersTab, now: number, late: boolean): { text: string, tone: TimeTone } {
+  const entered = time(row.stageEnteredAt)
+  const inStage = now - entered
+  switch (row.stage) {
+    case 'not_accepted': {
+      const window = time(row.acceptBy) - entered
+      if (!Number.isFinite(window)) return { text: duration(inStage), tone: 'danger' }
+      if (inStage < window) return { text: `${countdown(inStage)} of ${countdown(window)}`, tone: 'danger' }
+      return { text: `${duration(inStage - window)} over`, tone: 'danger' }
+    }
+    case 'preparing': {
+      const left = time(row.readyBy) - now
+      if (!Number.isFinite(left)) return { text: duration(inStage), tone: late ? 'warning' : 'normal' }
+      if (left > 0) return { text: `Ready in ${duration(left + MINUTE - 1)}`, tone: late ? 'warning' : 'normal' }
+      return { text: `${duration(-left)} late`, tone: 'warning' }
+    }
+    case 'on_the_way':
+      return { text: duration(inStage), tone: late ? 'warning' : 'normal' }
+    case 'awaiting_confirm': {
+      const at = time(row.autoConfirmAt)
+      if (!Number.isFinite(at)) return { text: duration(inStage), tone: 'normal' }
+      if (at <= now) return { text: 'Auto-confirm due', tone: 'warning' }
+      return { text: `${tab === 'awaiting_confirm' ? 'Confirms' : 'Auto-confirms'} ${clockTime(row.autoConfirmAt, now)}`, tone: 'normal' }
+    }
+  }
+}
+
+/** Second line under the shop: "Ready by 8:10 PM", "Rider left 7:31 PM", "Delivered 7:12 PM". */
+export function shopNote(row: LiveOrderRow, now: number) {
+  switch (row.stage) {
+    case 'not_accepted': return `Placed ${clockTime(row.stageEnteredAt, now)}`
+    case 'preparing': return row.readyBy ? `Ready by ${clockTime(row.readyBy, now)}` : 'Marked ready'
+    case 'on_the_way': return `Rider left ${clockTime(row.stageEnteredAt, now)}`
+    case 'awaiting_confirm': return `Delivered ${clockTime(row.stageEnteredAt, now)}`
+  }
+}
+
+/** The order page's status tag: "Not accepted · 3:48 of 5:00". */
+export function statusTag(stage: LiveOrderStage, row: LiveOrderRow | null, now: number) {
+  const { tone } = STAGE_TAGS[stage]
+  const label = STATUS_LABELS[stage]
+  if (!row || !now) return { label, tone }
+  return { label: `${label} · ${timeCell(row, stage, now, false).text}`, tone }
 }
 
 /**
- * Live orders and their details, shared by the board, order pages and Overview.
- * TODO: connect API. Times are static text until then.
+ * Server time, ticking every second. All timers count from it so a wrong clock on the admin's
+ * computer doesn't matter. 0 until the first Live Orders response (all live data loads in the browser).
+ */
+export function useLiveClock() {
+  const offset = useState('live-clock-offset', () => 0)
+  const now = useState('live-clock-now', () => 0)
+  function sync(serverTime: string) {
+    const at = Date.parse(serverTime)
+    if (!Number.isFinite(at)) return
+    offset.value = at - Date.now()
+    now.value = at
+  }
+  const tick = () => {
+    if (now.value) now.value = Date.now() + offset.value
+  }
+  return { now, sync, tick }
+}
+
+// ——— API helpers ———
+
+/** The API's `detail` message when it has one, else a general message. */
+export function liveOrderError(error: unknown) {
+  const detail = (error as { data?: { detail?: unknown } })?.data?.detail
+  return typeof detail === 'string' && detail ? detail : apiErrorMessage(error)
+}
+
+/** KES 88000 → "KSh 880"; other currencies "NGN 1,200". */
+export function formatMinor(amountMinor: number, currency: string) {
+  const amount = amountMinor / 100
+  if (currency === 'KES') return formatKsh(amount)
+  return `${currency} ${amount.toLocaleString('en-KE', { maximumFractionDigits: 2 })}`
+}
+
+const reminderKey = (reminder: LiveOrderReminder) => reminder.callLogId
+
+// ——— The Live Orders feed (one request fills the board, the sidebar badge and reminders) ———
+
+interface Filters { tab: LiveOrdersTab, shopId: string, area: string }
+const TAB_VALUES = LIVE_TABS.map(tab => tab.value)
+export const LIVE_ORDERS_PATH = '/live-orders'
+const PAGE_SIZE = 25
+/** Other pages only need the counts, alerts and reminders. */
+const BADGE_PAGE_SIZE = 1
+const POLL_MS = 30_000
+const OPENED_STORAGE = 'koko-opened-reminders'
+
+// Browser only: the feed never loads during the server render.
+let sequence = 0
+
+/**
+ * The Live Orders response, shared app-wide. The board reads its filters from the URL
+ * (?tab=preparing&shop=<id>&area=<key>); other pages load the default view with one row.
+ * Started once by useLiveOrdersPoll() in the admin layout.
  */
 export function useLiveOrders() {
-  const orders = useState<LiveOrder[]>('live-orders', () => SAMPLE.map(order => ({ ...order })))
-  const calls = useState<Record<string, OrderCall[]>>('order-calls', () => ({
-    'KM-20490': [
-      { id: 'c2', admin: 'kevin.otieno', time: '7:58 PM', outcome: 'answered', text: 'Called Grace at Kitchenette. Rider stuck in traffic at Yaya junction, about 10 min away.' },
-      { id: 'c1', admin: 'kevin.otieno', time: '7:56 PM', outcome: 'no-answer', text: 'Called Chinedu (kitchen). No answer.' },
-    ],
+  const route = useRoute()
+  const router = useRouter()
+  const api = useApi()
+  const { can } = useAdminSession()
+  const { sync } = useLiveClock()
+  const { show: toast } = useToast()
+
+  const data = useState<LiveOrdersResponse | null>('live-orders', () => null)
+  /** Filters + page size the data belongs to. */
+  const loadedKey = useState('live-orders-key', () => '')
+  const pages = useState('live-orders-pages', () => 1)
+  const error = useState<unknown>('live-orders-error', () => null)
+  const loadingMore = useState('live-orders-more', () => false)
+  /** Reminders already shown as a toast, and those whose order was opened (they leave the bell). */
+  const toasted = useState<string[]>('live-orders-toasted', () => [])
+  const opened = useState<string[]>('live-orders-opened', () => [])
+
+  const canRead = computed(() => can('orders.read'))
+  const onBoard = computed(() => route.path === LIVE_ORDERS_PATH)
+
+  const filters = computed<Filters>(() => {
+    if (!onBoard.value) return { tab: 'all_live', shopId: '', area: '' }
+    const { tab, shop, area } = route.query
+    return {
+      tab: TAB_VALUES.includes(tab as LiveOrdersTab) ? tab as LiveOrdersTab : 'all_live',
+      shopId: typeof shop === 'string' ? shop : '',
+      area: typeof area === 'string' ? area : '',
+    }
+  })
+  const pageSize = computed(() => (onBoard.value ? PAGE_SIZE : BADGE_PAGE_SIZE))
+  const key = computed(() => JSON.stringify([filters.value, pageSize.value]))
+  /** The rows on screen belong to other filters: show the skeleton. */
+  const loading = computed(() => loadedKey.value !== key.value)
+
+  /** Change the board's filters (URL); a tab or filter change starts again at page 1. */
+  function setFilters(next: Partial<Filters>) {
+    const merged = { ...filters.value, ...next }
+    router.replace({
+      query: {
+        ...route.query,
+        tab: merged.tab === 'all_live' ? undefined : merged.tab,
+        shop: merged.shopId || undefined,
+        area: merged.area || undefined,
+      },
+    })
+  }
+
+  const fetchPage = (f: Filters, limit: number, after?: string) => api<LiveOrdersResponse>('/admin/live-orders', {
+    query: { tab: f.tab, shopId: f.shopId || undefined, area: f.area || undefined, limit, after },
+  })
+
+  function announceReminders(reminders: LiveOrderReminder[]) {
+    for (const reminder of reminders) {
+      const id = reminderKey(reminder)
+      if (toasted.value.includes(id) || opened.value.includes(id)) continue
+      toasted.value = [...toasted.value, id]
+      toast(`Check again: ${reminder.code} · ${reminder.shopName}`, {
+        action: { label: 'Open', to: `${LIVE_ORDERS_PATH}/${reminder.orderId}` },
+        icon: 'bell',
+        duration: 10_000,
+      })
+    }
+  }
+
+  /** Loads (or reloads) every page on screen. Old responses are dropped when a newer request started. */
+  async function refresh() {
+    if (!canRead.value) {
+      data.value = null
+      loadedKey.value = ''
+      return
+    }
+    const requestKey = key.value
+    const f = filters.value
+    const limit = pageSize.value
+    const fresh = requestKey !== loadedKey.value
+    if (fresh) pages.value = 1
+    const want = pages.value
+    const id = ++sequence
+    try {
+      const first = await fetchPage(f, limit)
+      const orders = [...first.orders]
+      let cursor = first.nextCursor
+      for (let page = 1; page < want && cursor; page++) {
+        const next = await fetchPage(f, limit, cursor)
+        orders.push(...next.orders.filter(row => !orders.some(seen => seen.id === row.id)))
+        cursor = next.nextCursor
+      }
+      if (id !== sequence) return
+      data.value = { ...first, orders, nextCursor: cursor }
+      loadedKey.value = requestKey
+      error.value = null
+      sync(first.serverTime)
+      announceReminders(first.myReminders ?? [])
+    }
+    catch (caught) {
+      if (id !== sequence) return
+      error.value = caught
+      // A failed first load shows the error; a failed refresh keeps the rows on screen.
+      if (fresh) {
+        data.value = null
+        loadedKey.value = requestKey
+      }
+    }
+  }
+
+  async function loadMore() {
+    const cursor = data.value?.nextCursor
+    if (!cursor || loadingMore.value || loading.value) return
+    const id = sequence
+    const requestKey = key.value
+    loadingMore.value = true
+    try {
+      const next = await fetchPage(filters.value, pageSize.value, cursor)
+      if (id !== sequence || requestKey !== key.value || !data.value) return
+      const orders = data.value.orders
+      data.value = {
+        ...data.value,
+        orders: [...orders, ...next.orders.filter(row => !orders.some(seen => seen.id === row.id))],
+        nextCursor: next.nextCursor,
+      }
+      pages.value++
+    }
+    catch (caught) {
+      toast(liveOrderError(caught))
+    }
+    finally {
+      loadingMore.value = false
+    }
+  }
+
+  /** Due reminders not yet opened (the bell). */
+  const reminders = computed(() => (data.value?.myReminders ?? []).filter(reminder => !opened.value.includes(reminderKey(reminder))))
+
+  /** The order page was opened: its reminders leave the bell (remembered in this browser). */
+  function markOpened(orderId: string) {
+    const keys = (data.value?.myReminders ?? []).filter(reminder => reminder.orderId === orderId).map(reminderKey)
+    if (!keys.length) return
+    opened.value = [...new Set([...opened.value, ...keys])].slice(-100)
+    try {
+      localStorage.setItem(OPENED_STORAGE, JSON.stringify(opened.value))
+    }
+    catch {
+      // Storage blocked: remembered until the page reloads.
+    }
+  }
+
+  /** Reminders opened before a reload. */
+  function restoreOpened() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(OPENED_STORAGE) ?? '[]')
+      if (Array.isArray(saved)) opened.value = [...new Set([...opened.value, ...saved.filter(item => typeof item === 'string')])]
+    }
+    catch {
+      // Nothing saved, or storage blocked.
+    }
+  }
+
+  const attentionCount = computed(() => data.value?.needsAttention.orderCount ?? 0)
+
+  return { data, error, loading, loadingMore, filters, setFilters, refresh, loadMore, reminders, markOpened, restoreOpened, attentionCount, canRead, key }
+}
+
+/**
+ * Starts the feed in the admin layout: loads on start and on filter changes, then every 30 seconds
+ * while the tab is visible, and again when the admin comes back to the tab. Also ticks the clock.
+ */
+export function useLiveOrdersPoll() {
+  const { refresh, key, canRead, restoreOpened } = useLiveOrders()
+  const { tick } = useLiveClock()
+  let poll: ReturnType<typeof setInterval> | undefined
+  let clock: ReturnType<typeof setInterval> | undefined
+
+  const visible = () => document.visibilityState === 'visible'
+  const onVisibility = () => {
+    if (visible()) refresh()
+  }
+
+  onMounted(() => {
+    restoreOpened()
+    watch([key, canRead], () => refresh(), { immediate: true })
+    poll = setInterval(() => {
+      if (visible()) refresh()
+    }, POLL_MS)
+    clock = setInterval(tick, 1000)
+    document.addEventListener('visibilitychange', onVisibility)
+  })
+  onBeforeUnmount(() => {
+    clearInterval(poll)
+    clearInterval(clock)
+    document.removeEventListener('visibilitychange', onVisibility)
+  })
+}
+
+// ——— One order ———
+
+interface OrderPage {
+  detail: LiveOrderDetail
+  /** Its Live Orders row (accept / ready / auto-confirm times); null when it is no longer listed. */
+  row: LiveOrderRow | null
+}
+
+export const liveOrderKey = (id: string) => `live-order-${id}`
+
+/** The order page: GET /admin/live-orders/:id, plus its row for the timers. Reloads every 30 seconds. */
+export function useLiveOrder(id: MaybeRefOrGetter<string>) {
+  const api = useApi()
+  const { sync } = useLiveClock()
+  const { can } = useAdminSession()
+
+  async function load(orderId: string): Promise<OrderPage> {
+    const detail = await api<LiveOrderDetail>(`/admin/live-orders/${encodeURIComponent(orderId)}`)
+    let row: LiveOrderRow | null = null
+    try {
+      // Search matches part of the code (KM-1 also finds KM-12), so follow a few pages to the exact order.
+      let after: string | undefined
+      for (let page = 0; page < 4 && !row; page++) {
+        const list = await api<LiveOrdersResponse>('/admin/live-orders', { query: { tab: detail.stage, search: detail.code, limit: PAGE_SIZE, after } })
+        sync(list.serverTime)
+        row = list.orders.find(order => order.id === detail.id) ?? null
+        if (!list.nextCursor) break
+        after = list.nextCursor
+      }
+    }
+    catch {
+      // The timers are extra: the page still works without them.
+    }
+    return { detail, row }
+  }
+
+  const page = useAsyncData<OrderPage | null>(() => liveOrderKey(toValue(id)), () => load(toValue(id)), { server: false, lazy: true, default: () => null })
+
+  /** 400 / 404: not a live order (wrong link, or delivered / cancelled and gone). */
+  const notFound = computed(() => [400, 404].includes((page.error.value as { statusCode?: number } | null)?.statusCode ?? 0))
+
+  /** When a call was last saved: a refresh that started before it would drop the new call. */
+  let savedAt = 0
+  let timer: ReturnType<typeof setInterval> | undefined
+  onMounted(() => {
+    // Quiet refresh: a failed one keeps the order on screen.
+    timer = setInterval(async () => {
+      if (document.visibilityState !== 'visible' || !page.data.value || page.pending.value) return
+      const orderId = toValue(id)
+      const startedAt = Date.now()
+      try {
+        const fresh = await load(orderId)
+        if (orderId === toValue(id) && startedAt > savedAt) page.data.value = fresh
+      }
+      catch {
+        // Try again next time.
+      }
+    }, POLL_MS)
+  })
+  onBeforeUnmount(() => clearInterval(timer))
+
+  const canLogCalls = computed(() => can('orders.manage'))
+
+  /** POST …/call-logs; the new entry goes to the top of the call history. */
+  async function logCall(body: LiveOrderCallLogBody): Promise<{ ok: true } | { ok: false, message: string }> {
+    try {
+      const entry = await api<LiveOrderCallLog>(`/admin/live-orders/${encodeURIComponent(toValue(id))}/call-logs`, { method: 'POST', body })
+      savedAt = Date.now()
+      const current = page.data.value
+      if (current) {
+        const callLogs = [entry, ...current.detail.callLogs.filter(call => call.id !== entry.id)]
+        page.data.value = { ...current, detail: { ...current.detail, callLogs } }
+      }
+      return { ok: true }
+    }
+    catch (error) {
+      return { ok: false, message: liveOrderError(error) }
+    }
+  }
+
+  return { data: page.data, pending: page.pending, error: page.error, refresh: page.refresh, notFound, canLogCalls, logCall }
+}
+
+// ——— Order page views ———
+
+const STEPS = ['placed', 'accepted', 'ready', 'picked_up', 'delivered'] as const
+const TODO_TITLES: Record<(typeof STEPS)[number], string> = {
+  placed: 'Order placed',
+  accepted: 'Accepted by the shop',
+  ready: 'Ready for pickup',
+  picked_up: 'Collected by the rider',
+  delivered: 'Delivered',
+}
+
+function eventTitle(event: LiveOrderEvent) {
+  const name = event.actor?.name
+  switch (event.type) {
+    case 'placed': return 'Order placed'
+    case 'accepted': return name ? `Accepted by ${name}` : 'Accepted by the shop'
+    case 'ready': return 'Ready for pickup'
+    case 'picked_up': return name ? `Collected by ${name}` : 'Collected'
+    case 'delivered': return name ? `Delivered by ${name}` : 'Delivered'
+    default: return humanize(event.type)
+  }
+}
+
+/** Timeline: what happened (API events), then the steps still to come; the next one is "now". */
+export function timelineSteps(detail: LiveOrderDetail, row: LiveOrderRow | null, now: number): TimelineStep[] {
+  const events = [...detail.timeline].sort((a, b) => time(a.at) - time(b.at))
+  const total = formatMinor(detail.total.amountMinor, detail.total.currency)
+  const done: TimelineStep[] = events.map(event => ({
+    title: eventTitle(event),
+    sub: [
+      clockTime(event.at, now),
+      event.type === 'placed' ? total : '',
+      event.type === 'accepted' && event.readyBy ? `ready by ${clockTime(event.readyBy, now)}` : '',
+      event.type === 'ready' && event.actor?.name ? event.actor.name : '',
+    ].filter(Boolean).join(' · '),
+    state: 'done',
   }))
 
-  const count = (stage: OrderStage) => orders.value.filter(order => order.stage === stage).length
-  const attention = computed(() => orders.value.filter(order => order.attention))
-
-  const tabs = computed(() => [
-    { value: 'all' as const, label: 'All live', count: orders.value.length },
-    { value: 'new' as const, label: 'Not accepted', count: count('new'), alert: true },
-    { value: 'preparing' as const, label: 'Preparing', count: count('preparing') },
-    { value: 'on-the-way' as const, label: 'On the way', count: count('on-the-way') },
-    { value: 'delivered' as const, label: 'Awaiting confirm', count: count('delivered') },
-  ])
-
-  const byId = (id: string) => orders.value.find(order => order.id === id)
-  const detailsFor = (order: LiveOrder) => buildDetails(order)
-  const callsFor = (id: string) => calls.value[id] ?? []
-
-  async function logCall(id: string, call: Omit<OrderCall, 'id'>) {
-    // TODO: connect API, e.g. $fetch(`/api/admin/orders/${id}/calls`, { method: 'POST', body: call })
-    await new Promise(resolve => setTimeout(resolve, 400))
-    calls.value = { ...calls.value, [id]: [{ ...call, id: `c${Date.now()}` }, ...callsFor(id)] }
+  const seen = new Set(events.map(event => event.type))
+  const upcoming = STEPS.filter(step => !seen.has(step))
+  const steps: TimelineStep[] = upcoming.map((step, index) => ({ title: TODO_TITLES[step], sub: '', state: index === 0 ? 'current' : 'todo' }))
+  const next = steps[0]
+  if (next && row) {
+    if (upcoming[0] === 'accepted' && row.acceptBy) next.sub = `Must accept by ${clockTime(row.acceptBy, now)}`
+    if (upcoming[0] === 'ready' && row.readyBy) next.sub = `Ready by ${clockTime(row.readyBy, now)}`
   }
-
-  async function cancelOrder(id: string) {
-    // TODO: connect API, e.g. $fetch(`/api/admin/orders/${id}/cancel`, { method: 'POST', body: { reason, refund } })
-    await new Promise(resolve => setTimeout(resolve, 600))
-    orders.value = orders.value.filter(order => order.id !== id)
+  if (detail.stage === 'awaiting_confirm') {
+    steps.push({
+      title: 'Customer confirms',
+      sub: row?.autoConfirmAt ? `Or it confirms by itself at ${clockTime(row.autoConfirmAt, now)}` : '',
+      state: 'current',
+    })
   }
+  return [...done, ...steps]
+}
 
-  return { orders, attention, tabs, byId, detailsFor, callsFor, logCall, cancelOrder }
+/** People card: shop (phone), rider when there is one, customer. */
+export function orderPeople(detail: LiveOrderDetail): OrderPerson[] {
+  const { shop, customer, rider } = detail.people
+  return [
+    { role: 'Shop', name: shop.name, line: shop.phone ?? 'No phone number', phone: shop.phone },
+    ...(rider?.name ? [{ role: 'Rider' as const, name: rider.name, phone: null }] : []),
+    { role: 'Customer', name: customer.name, phone: null },
+  ]
+}
+
+/** The Log a call choices: Shop · Customer · Rider (rider only once there is one). */
+export function callContacts(detail: LiveOrderDetail) {
+  const first = (name: string) => name.trim().split(/\s+/)[0] ?? name
+  const { shop, customer, rider } = detail.people
+  return [
+    { value: 'shop' as const, label: `Shop · ${first(shop.name)}` },
+    { value: 'customer' as const, label: `Customer · ${first(customer.name)}` },
+    ...(rider?.name ? [{ value: 'rider' as const, label: `Rider · ${first(rider.name)}` }] : []),
+  ]
+}
+
+export function callViews(calls: readonly LiveOrderCallLog[], now: number): OrderCallView[] {
+  return calls.map((call) => {
+    const outcome = CALL_OUTCOMES.find(option => option.value === call.outcome)
+    return {
+      id: call.id,
+      by: call.loggedBy,
+      at: clockTime(call.loggedAt, now),
+      tag: outcome ? { label: outcome.tag, tone: outcome.tone } : { label: humanize(call.outcome), tone: 'warning' },
+      text: [`Called ${CONTACT_WORDS[call.contact] ?? call.contact}.`, call.note?.trim()].filter(Boolean).join(' '),
+      reminder: call.remindAt ? `Check again at ${clockTime(call.remindAt, now)}` : undefined,
+    }
+  })
+}
+
+/** "Large · extra cheese, no onions" for an item line. */
+export function itemExtras(item: LiveOrderDetail['items'][number]) {
+  const options = (item.selectedOptions ?? []).map((option) => {
+    if (typeof option === 'string') return option
+    const value = option as { name?: unknown, label?: unknown, value?: unknown }
+    return [value.name, value.label, value.value].find(part => typeof part === 'string') as string | undefined
+  }).filter(Boolean)
+  return [item.variant, options.join(', ')].filter(Boolean).join(' · ')
 }

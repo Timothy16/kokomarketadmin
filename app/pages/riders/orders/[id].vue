@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { CallContact, CallOutcome, LiveOrderCallLogBody } from '#shared/types/admin-api'
+
 // The order as the riders team sees it: timeline, calls, people, delivery facts and what they can do.
 // Payment details stay hidden; cancelling and refunding belong to the Live orders team.
 definePageMeta({
@@ -9,7 +11,7 @@ definePageMeta({
 })
 
 const route = useRoute()
-const { byId, detailsFor, callsFor } = useLiveOrders()
+const { byId, detailsFor, peopleFor, callsFor, logCall } = useSampleOrders()
 const { rideFor, deliveries } = useRiders()
 const { show: toast } = useToast()
 
@@ -23,6 +25,19 @@ const atShop = computed(() => delivery.value?.atShop?.text.split(' · ') ?? ['�
 useSeoMeta({ title: () => `Order ${id.value}` })
 
 const logOpen = ref(false)
+const contacts = computed(() => (details.value ? peopleFor(details.value).map(person => ({ value: person.role.toLowerCase() as CallContact, label: `${person.role} · ${person.name.split(' ')[0]}` })) : []))
+const { user } = useAdminSession()
+const OUTCOME_WORDS: Record<CallOutcome, string> = { reached: 'Answered.', no_answer: 'No answer.', busy: 'Line busy.', voicemail: 'Went to voicemail.' }
+/** Sample calls (Riders has no API yet): saved on this page only. */
+async function saveCall(body: LiveOrderCallLogBody) {
+  await logCall(id.value, {
+    admin: user.value ? `${user.value.firstName} ${user.value.lastName}` : 'You',
+    time: new Date().toLocaleTimeString('en-US', { timeZone: NAIROBI_TIME_ZONE, hour: 'numeric', minute: '2-digit' }),
+    outcome: body.outcome,
+    text: `Called the ${body.contact}. ${body.note ?? OUTCOME_WORDS[body.outcome]}`,
+  })
+  return { ok: true as const }
+}
 const assignFor = ref<string | null>(null)
 const handedOver = ref(false)
 function handOver() {
@@ -52,7 +67,7 @@ const action = 'flex h-[46px] items-center justify-center gap-2 rounded-input bo
         />
       </div>
       <div class="flex min-w-0 flex-col gap-5">
-        <OrdersPeople :details="details" />
+        <OrdersPeople :people="peopleFor(details)" />
 
         <section
           class="rounded-panel border border-line bg-surface p-5 sm:p-[22px]"
@@ -188,8 +203,9 @@ const action = 'flex h-[46px] items-center justify-center gap-2 rounded-input bo
 
     <OrdersLogCall
       v-model:open="logOpen"
-      :order="order"
-      :details="details"
+      :code="order.id"
+      :contacts="contacts"
+      :save="saveCall"
     />
     <RidersAssignModal
       :order="assignFor"

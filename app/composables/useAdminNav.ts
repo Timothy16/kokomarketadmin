@@ -107,12 +107,12 @@ export function useAdminNav() {
   const route = useRoute()
   const { can, hasModule, isManager } = useAdminSession()
   const { waiting } = useApprovals()
-  const { attention } = useLiveOrders()
+  const { attentionCount } = useLiveOrders()
 
   const canSee = (access: NavAccess) => canAccess(access, { can, hasModule, isManager: isManager.value })
 
   const badgeFor = (to: string): AdminNavItem['badge'] => {
-    if (to === '/live-orders' && attention.value.length) return { count: attention.value.length, tone: 'danger', label: 'need attention' }
+    if (to === '/live-orders' && attentionCount.value) return { count: attentionCount.value, tone: 'danger', label: 'need attention' }
     if (to === '/approvals' && waiting.value.length) return { count: waiting.value.length, tone: 'warning', label: 'waiting' }
     return undefined
   }

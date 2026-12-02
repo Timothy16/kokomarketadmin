@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import type { OrderDetails } from '~/composables/useLiveOrders'
+import type { OrderPerson } from '~/composables/useLiveOrders'
 
-/** Shop, rider and customer with call buttons. TODO: calling is display-only for now. */
-defineProps<{ details: OrderDetails }>()
+/**
+ * Shop, rider and customer. With a phone: Call (phones only: a desktop can't dial, it shows the number)
+ * and Message (WhatsApp). No phone: no buttons.
+ */
+defineProps<{ people: readonly OrderPerson[] }>()
 
-const { failed, imageRef, onError } = useImageFallback('/images/demo/kitchenette-logo.png')
+const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`
+const whatsapp = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '')}`
+const button = 'grid size-[38px] shrink-0 place-items-center rounded-full bg-g-50 text-g-700 hover:bg-g-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500'
 </script>
 
 <template>
@@ -19,88 +24,60 @@ const { failed, imageRef, onError } = useImageFallback('/images/demo/kitchenette
       People
     </h2>
     <ul class="mt-4 flex flex-col gap-2.5">
-      <li class="flex items-center gap-3.5 rounded-card border border-line p-3.5">
-        <span
-          class="grid size-[42px] shrink-0 place-items-center overflow-hidden rounded-full bg-chip text-soft"
-          aria-hidden="true"
-        >
-          <NuxtImg
-            v-if="details.shop.logo && !failed"
-            ref="imageRef"
-            :src="details.shop.logo"
-            alt=""
-            width="42"
-            height="42"
-            densities="x1 x2"
-            class="size-full object-contain"
-            @error="onError"
-          />
-          <IconStore
-            v-else
-            :size="18"
-          />
-        </span>
-        <div class="min-w-0 flex-1 leading-[normal]">
-          <p class="text-label font-normal text-soft">
-            Shop
-          </p>
-          <p class="mt-0.5 text-[17px] font-bold text-ink">
-            {{ details.shop.name }}
-          </p>
-          <p class="mt-1 text-[15px] text-soft">
-            {{ details.shop.line }}
-          </p>
-        </div>
-        <div class="flex shrink-0 gap-1.5">
-          <button
-            type="button"
-            class="grid size-[38px] place-items-center rounded-full bg-g-50 text-g-700 hover:bg-g-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
-            :aria-label="`Call ${details.shop.name}`"
-          >
-            <IconCall />
-          </button>
-          <button
-            type="button"
-            class="grid size-[38px] place-items-center rounded-full bg-g-50 text-g-700 hover:bg-g-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
-            :aria-label="`WhatsApp ${details.shop.name}`"
-          >
-            <IconWhatsapp :size="17" />
-          </button>
-        </div>
-      </li>
-
       <li
-        v-for="person in [
-          details.rider ? { role: 'Rider', ...details.rider } : null,
-          { role: 'Customer', ...details.customer },
-        ].filter(Boolean)"
-        :key="person!.role"
+        v-for="person in people"
+        :key="person.role"
         class="flex items-center gap-3.5 rounded-card border border-line p-3.5"
       >
+        <span
+          v-if="person.role === 'Shop' && !person.image"
+          class="grid size-[46px] shrink-0 place-items-center rounded-full bg-chip text-soft"
+          aria-hidden="true"
+        >
+          <IconStore :size="18" />
+        </span>
         <AdminAvatar
-          :name="person!.name"
-          :src="person!.photo"
+          v-else
+          :name="person.name"
+          :src="person.image"
           tone="blue"
           size="lg"
         />
         <div class="min-w-0 flex-1 leading-[normal]">
           <p class="text-label font-normal text-soft">
-            {{ person!.role }}
+            {{ person.role }}
           </p>
-          <p class="mt-0.5 text-[17px] font-bold text-ink">
-            {{ person!.name }}
+          <p class="mt-0.5 break-words text-[17px] font-bold text-ink">
+            {{ person.name }}
           </p>
-          <p class="mt-1 text-[15px] text-soft">
-            {{ person!.line }}
+          <p
+            v-if="person.line"
+            class="mt-1 break-words text-[15px] text-soft"
+          >
+            {{ person.line }}
           </p>
         </div>
-        <button
-          type="button"
-          class="grid size-[38px] shrink-0 place-items-center rounded-full bg-g-50 text-g-700 hover:bg-g-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-g-500"
-          :aria-label="`Call ${person!.role.toLowerCase()}`"
+        <div
+          v-if="person.phone"
+          class="flex shrink-0 gap-1.5"
         >
-          <IconCall />
-        </button>
+          <a
+            :href="tel(person.phone)"
+            :class="[button, 'sm:hidden']"
+            :aria-label="`Call ${person.name}, ${person.phone}`"
+          >
+            <IconCall />
+          </a>
+          <a
+            :href="whatsapp(person.phone)"
+            target="_blank"
+            rel="noopener noreferrer"
+            :class="button"
+            :aria-label="`Message ${person.name} on WhatsApp (opens in a new tab)`"
+          >
+            <IconWhatsapp :size="17" />
+          </a>
+        </div>
       </li>
     </ul>
   </section>

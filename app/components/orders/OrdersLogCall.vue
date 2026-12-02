@@ -1,65 +1,70 @@
 <script setup lang="ts">
-import type { CallOutcome, LiveOrder, OrderDetails } from '~/composables/useLiveOrders'
+import type { CallContact, CallOutcome, LiveOrderCallLogBody } from '#shared/types/admin-api'
 
-/** "Log a call · KM-20490": who was called, outcome, note, reminder. Saved to Calls and notes. */
-const props = defineProps<{ order: LiveOrder, details: OrderDetails }>()
+/**
+ * "Log a call · KM-12": who was called, what happened, a note, and a reminder to check again.
+ * `save` sends it (the API on Live orders) and returns an error message to show, or ok.
+ */
+const props = defineProps<{
+  code: string
+  contacts: readonly { value: CallContact, label: string }[]
+  save: (body: LiveOrderCallLogBody) => Promise<{ ok: true } | { ok: false, message: string }>
+}>()
 const open = defineModel<boolean>('open', { default: false })
 
-const { logCall } = useLiveOrders()
-const { me } = useAdmins()
 const { show: toast } = useToast()
-
-const shopShort = computed(() => props.details.shop.name.split(' ')[0])
-const customerName = computed(() => props.details.customer.name.split(' · ')[0] ?? props.order.customer)
-const people = computed(() => [
-  ...props.details.shop.staff.slice(0, 2).map(person => ({
-    value: `shop-${person.name}`,
-    label: `Shop · ${person.name}`,
-    sentence: `Called ${person.name} (${person.role}) at ${shopShort.value}.`,
-  })),
-  { value: 'customer', label: `Customer · ${customerName.value.split(' ')[0]}`, sentence: `Called the customer, ${customerName.value}.` },
-])
 
 const REMINDERS = [
   { value: 'none', label: 'No reminder' },
   { value: '10', label: 'In 10 min' },
   { value: '20', label: 'In 20 min' },
 ] as const
+const NOTE_MAX = 500
 
-const called = ref('')
+const contact = ref<CallContact | ''>('')
 const outcome = ref<CallOutcome | ''>('')
 const note = ref('')
-const remind = ref<'none' | '10' | '20' | ''>('none')
-const error = ref('')
+const remind = ref<(typeof REMINDERS)[number]['value']>('none')
+const outcomeError = ref('')
+const saveError = ref('')
 const pending = ref(false)
 
 watch(open, (value) => {
   if (!value) return
-  called.value = people.value[0]?.value ?? ''
+  contact.value = props.contacts[0]?.value ?? ''
   outcome.value = ''
   note.value = ''
   remind.value = 'none'
-  error.value = ''
+  outcomeError.value = ''
+  saveError.value = ''
+})
+watch(outcome, () => {
+  outcomeError.value = ''
 })
 
-async function save() {
+async function submit() {
+  if (pending.value) return
   if (!outcome.value) {
-    error.value = 'Choose what happened on the call.'
+    outcomeError.value = 'Choose what happened on the call.'
     return
   }
-  const person = people.value.find(option => option.value === called.value)
-  const result = CALL_OUTCOMES.find(option => option.value === outcome.value)!
+  if (!contact.value) return
+  saveError.value = ''
   pending.value = true
+  const text = note.value.trim()
   try {
-    await logCall(props.order.id, {
-      admin: me.value.username,
-      time: new Date().toLocaleTimeString('en-US', { timeZone: 'Africa/Nairobi', hour: 'numeric', minute: '2-digit' }),
+    const result = await props.save({
+      contact: contact.value,
       outcome: outcome.value,
-      text: `${person?.sentence ?? 'Called.'} ${note.value.trim() || `${result.tag}.`}`,
+      ...(text ? { note: text } : {}),
+      ...(remind.value === 'none' ? {} : { remindInMinutes: remind.value === '10' ? 10 : 20 }),
     })
-    // TODO: connect API. Reminders are saved with the call once notifications exist.
+    if (!result.ok) {
+      saveError.value = result.message
+      return
+    }
     open.value = false
-    toast(`Call logged on ${props.order.id}.`)
+    toast(remind.value === 'none' ? `Call logged on ${props.code}.` : `Call logged on ${props.code}. We'll remind you in ${remind.value} min.`)
   }
   finally {
     pending.value = false
@@ -70,7 +75,7 @@ async function save() {
 <template>
   <BaseModal
     v-model:open="open"
-    :title="`Log a call · ${order.id}`"
+    :title="`Log a call · ${code}`"
     wide
   >
     <div class="flex flex-col gap-5">
@@ -78,19 +83,22 @@ async function save() {
         <legend class="mb-2.5 text-[15px] font-semibold leading-[normal] text-ink">
           Called
         </legend>
-        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div
+          class="grid grid-cols-1 gap-2.5"
+          :class="contacts.length > 2 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'"
+        >
           <BaseRadioCard
-            v-for="person in people"
+            v-for="person in contacts"
             :key="person.value"
-            v-model="called"
-            name="call-person"
+            v-model="contact"
+            name="call-contact"
             :value="person.value"
             :label="person.label"
           />
         </div>
       </fieldset>
 
-      <fieldset :aria-describedby="error ? 'call-outcome-error' : undefined">
+      <fieldset :aria-describedby="outcomeError ? 'call-outcome-error' : undefined">
         <legend class="mb-2.5 text-[15px] font-semibold leading-[normal] text-ink">
           Outcome
         </legend>
@@ -106,12 +114,12 @@ async function save() {
           />
         </div>
         <p
-          v-if="error"
+          v-if="outcomeError"
           id="call-outcome-error"
           class="mt-1.5 text-caption text-danger"
           role="alert"
         >
-          {{ error }}
+          {{ outcomeError }}
         </p>
       </fieldset>
 
@@ -119,12 +127,12 @@ async function save() {
         <label
           for="call-note"
           class="mb-2.5 block text-[15px] font-semibold leading-[normal] text-ink"
-        >Note</label>
+        >Note <span class="font-normal text-soft">(optional)</span></label>
         <textarea
           id="call-note"
           v-model="note"
           rows="3"
-          maxlength="400"
+          :maxlength="NOTE_MAX"
           class="block w-full resize-none rounded-input border border-field bg-surface px-[14px] py-3 text-base leading-[1.45] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-placeholder focus:border-g-500 focus:shadow-focus sm:text-[15.5px]"
           placeholder="What did they say?"
         />
@@ -134,7 +142,7 @@ async function save() {
         <legend class="mb-2.5 text-[15px] font-semibold leading-[normal] text-ink">
           Remind me to check again
         </legend>
-        <div class="grid grid-cols-3 gap-2.5">
+        <div class="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-3">
           <BaseRadioCard
             v-for="option in REMINDERS"
             :key="option.value"
@@ -145,12 +153,21 @@ async function save() {
           />
         </div>
       </fieldset>
+
+      <p
+        v-if="saveError"
+        class="rounded-card bg-danger-bg px-4 py-3 text-[15px] leading-[1.4] text-danger"
+        role="alert"
+      >
+        {{ saveError }}
+      </p>
     </div>
 
     <template #footer>
       <BaseButton
         variant="secondary"
         class="flex-1 sm:max-w-[200px]"
+        :disabled="pending"
         @click="open = false"
       >
         Cancel
@@ -158,7 +175,7 @@ async function save() {
       <BaseButton
         class="flex-1"
         :loading="pending"
-        @click="save"
+        @click="submit"
       >
         Save call
       </BaseButton>

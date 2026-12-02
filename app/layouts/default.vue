@@ -1,5 +1,7 @@
 <script setup lang="ts">
 const menuOpen = ref(false)
+// Live Orders data for the sidebar badge, reminders and the board (every 30 seconds).
+useLiveOrdersPoll()
 </script>
 
 <!-- Signed-in admin app: dark sidebar (desktop) or slide-in menu (phones, tablets), top bar, bg-app content. -->

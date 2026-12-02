@@ -349,3 +349,107 @@ export interface MarketCategoryOrderBody {
   categoryId: string
   beforeCategoryId: string | null
 }
+
+/** Live Orders: a stage, and the tabs (every stage plus "all_live"). */
+export type LiveOrderStage = 'not_accepted' | 'preparing' | 'on_the_way' | 'awaiting_confirm'
+export type LiveOrdersTab = 'all_live' | LiveOrderStage
+
+/** One row of GET /admin/live-orders. Times are ISO strings; the Time column counts from serverTime. */
+export interface LiveOrderRow {
+  id: string
+  code: string
+  stage: LiveOrderStage
+  shopId: string
+  shopName: string
+  customerName: string
+  area: string
+  /** Not accepted: the shop must accept by then. */
+  acceptBy: string | null
+  /** Preparing: the shop's ready time; null once marked ready. */
+  readyBy: string | null
+  /** Awaiting confirm: confirms by itself at this time. */
+  autoConfirmAt: string | null
+  stageEnteredAt: string
+}
+
+/** acceptance_delayed, preparation_overdue, delivery_overdue (string: the API may add more). */
+export interface LiveOrderAlert {
+  orderId: string
+  code: string
+  shopName: string
+  reason: string
+  since: string
+}
+
+/** A due "check again" reminder, set when logging a call. */
+export interface LiveOrderReminder {
+  callLogId: string
+  orderId: string
+  code: string
+  shopName: string
+  remindAt: string
+}
+
+/** GET /admin/live-orders (?tab, shopId, area, search, after, limit): the whole Live Orders screen. */
+export interface LiveOrdersResponse {
+  serverTime: string
+  tabCounts: Partial<Record<LiveOrdersTab, number>>
+  orders: LiveOrderRow[]
+  needsAttention: { alerts: LiveOrderAlert[], orderCount: number }
+  myReminders: LiveOrderReminder[]
+  filterOptions: { areas: { key: string, label: string }[], shops: { id: string, name: string }[] }
+  nextCursor: string | null
+}
+
+export type CallContact = 'shop' | 'customer' | 'rider'
+export type CallOutcome = 'reached' | 'no_answer' | 'busy' | 'voicemail'
+
+/** A call in the order's history (POST …/call-logs returns one). */
+export interface LiveOrderCallLog {
+  id: string
+  contact: CallContact
+  outcome: CallOutcome
+  note: string | null
+  /** The admin's name. */
+  loggedBy: string
+  loggedAt: string
+  remindAt: string | null
+}
+
+/** POST /admin/live-orders/:id/call-logs. Leave remindInMinutes out for no reminder. */
+export interface LiveOrderCallLogBody {
+  contact: CallContact
+  outcome: CallOutcome
+  note?: string
+  remindInMinutes?: 10 | 20
+}
+
+/** One timeline event: placed, accepted, ready, picked_up, delivered (string: the API may add more). */
+export interface LiveOrderEvent {
+  type: string
+  at: string
+  actor: { role: string, name: string | null }
+  readyBy?: string
+}
+
+/** GET /admin/live-orders/:id. Amounts in minor units (KES 80000 = KSh 800). */
+export interface LiveOrderDetail {
+  id: string
+  code: string
+  stage: LiveOrderStage
+  people: {
+    shop: { name: string, phone: string | null }
+    customer: { name: string }
+    rider?: { name: string } | null
+  }
+  items: {
+    name: string
+    variant: string | null
+    selectedOptions: unknown[]
+    quantity: number
+    unitPriceMinor: number
+  }[]
+  total: { amountMinor: number, currency: string }
+  timeline: LiveOrderEvent[]
+  callLogs: LiveOrderCallLog[]
+}
