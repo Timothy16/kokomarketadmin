@@ -270,9 +270,14 @@ export interface ShopApplicationItem {
   status: ShopApplicationStatus
   submittedAt: string
   shop: AdminShop
-  /** e.g. needs_review, waiting_for_shop, ready_to_approve, policy_missing, approved, rejected */
-  stage: string
+  /**
+   * policy_missing: no review checklist set up · waiting_for_shop: a required document is missing or sent back ·
+   * needs_review: a required document awaits review · ready_to_approve: an admin can approve (also approved / rejected).
+   */
+  stage: ShopApplicationStage | string
 }
+
+export type ShopApplicationStage = 'policy_missing' | 'waiting_for_shop' | 'needs_review' | 'ready_to_approve' | 'approved' | 'rejected'
 
 export interface ShopApplicationPage {
   items: ShopApplicationItem[]

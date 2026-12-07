@@ -232,7 +232,7 @@ const reviewError = (error: unknown) => {
 
 /**
  * A shop application and its checklist: review each document (accept / ask for a new one),
- * then approve or reject the application. Approve needs every required document accepted.
+ * then approve or reject the application. Approve follows the API's stage (ready_to_approve).
  */
 export function useShopApplication(id: string) {
   const api = useApi()
@@ -244,7 +244,17 @@ export function useShopApplication(id: string) {
   /** Looked at: accepted or sent back. */
   const checked = computed(() => required.value.filter(doc => doc.state === 'ok' || doc.state === 'rejected').length)
   const isPending = computed(() => application.value?.status === 'pending')
-  const canApprove = computed(() => isPending.value && required.value.length > 0 && required.value.every(doc => doc.state === 'ok'))
+  /** The API owns the approve rule: on only when it says ready_to_approve. */
+  const canApprove = computed(() => isPending.value && application.value?.stage === 'ready_to_approve')
+  /** Why Approve store is off, from the API's stage. */
+  const approveHint = computed(() => {
+    switch (application.value?.stage) {
+      case 'policy_missing': return 'No review checklist is set up for this application yet, so it can\'t be approved.'
+      case 'waiting_for_shop': return 'A required document is missing or was sent back. Waiting for the Shop.'
+      case 'needs_review': return 'Mark every required document as Looks good to approve.'
+      default: return 'This application can\'t be approved right now.'
+    }
+  })
 
   /** The PDF of one document, fetched with the admin's token. */
   const preview = (documentId: string) => api<Blob>(`/admin/shop-applications/${id}/documents/${documentId}/preview`, { responseType: 'blob' })
@@ -277,6 +287,7 @@ export function useShopApplication(id: string) {
     checked,
     isPending,
     canApprove,
+    approveHint,
     preview,
     reviewDocument,
     decide,

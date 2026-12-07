@@ -26,6 +26,7 @@ const {
   checked,
   isPending,
   canApprove,
+  approveHint,
   preview,
   reviewDocument,
   decide,
@@ -50,13 +51,27 @@ const selectedId = computed({
 
 // ——— Documents ———
 const reviewing = ref(false)
+const acceptDocOpen = ref(false)
+const acceptDocError = ref('')
+watch(acceptDocOpen, () => {
+  acceptDocError.value = ''
+})
 async function looksGood() {
   const doc = selected.value
-  if (!doc?.documentId) return
+  if (reviewing.value || !doc?.documentId) return
+  // Reloaded after a clash and no longer waiting: nothing to accept.
+  if (doc.state !== 'pending') {
+    acceptDocOpen.value = false
+    return
+  }
   reviewing.value = true
   const result = await reviewDocument(doc.documentId, { action: 'accept' })
   reviewing.value = false
-  if (!result.ok) return toast(result.message)
+  if (!result.ok) {
+    acceptDocError.value = result.message
+    return
+  }
+  acceptDocOpen.value = false
   const next = documents.value.find(item => item.state === 'pending')
   if (next) picked.value = next.id
 }
@@ -243,7 +258,7 @@ const decidedLine = computed(() => {
         :can-review="isPending"
         :pending="reviewing"
         class="min-h-[480px] xl:min-h-[720px]"
-        @ok="looksGood"
+        @ok="acceptDocOpen = true"
         @reject="rejectDocOpen = true"
       />
     </div>
@@ -257,7 +272,15 @@ const decidedLine = computed(() => {
           class="flex-1 text-[15px] leading-[normal] text-soft"
           aria-live="polite"
         >
-          <strong class="font-bold text-ink">{{ checked }} of {{ required.length }}</strong> required documents checked
+          <template v-if="application.stage === 'policy_missing'">
+            {{ approveHint }}
+          </template>
+          <template v-else-if="required.length">
+            <strong class="font-bold text-ink">{{ checked }} of {{ required.length }}</strong> required documents checked
+          </template>
+          <template v-else>
+            No required documents
+          </template>
         </p>
         <div class="grid grid-cols-2 gap-2.5 sm:flex">
           <button
@@ -303,10 +326,19 @@ const decidedLine = computed(() => {
         id="approve-hint"
         class="sr-only"
       >
-        Mark all {{ required.length }} required documents as Looks good to approve.
+        {{ approveHint }}
       </p>
     </div>
 
+    <ShopsAcceptDoc
+      v-if="selected"
+      v-model:open="acceptDocOpen"
+      :doc-name="selected.name"
+      :shop-name="application.shop.name"
+      :pending="reviewing"
+      :api-error="acceptDocError"
+      @confirm="looksGood"
+    />
     <ShopsRejectDoc
       v-if="selected"
       v-model:open="rejectDocOpen"
