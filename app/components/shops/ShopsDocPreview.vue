@@ -3,7 +3,7 @@ import type { ShopDocument } from '~/composables/useShops'
 
 /**
  * The selected document (the PDF from the API, fetched with the admin's token) with its check:
- * "Name and number match?" → Reject document / Looks good. Zoom opens it in a new tab.
+ * "Name and number match?" â†’ Reject document / Looks good. Zoom opens it in a new tab.
  */
 const props = defineProps<{
   doc: ShopDocument
@@ -105,6 +105,51 @@ const iconButton = 'grid size-[30px] place-items-center rounded-sm bg-chip text-
       </div>
     </div>
 
+    <div
+      v-if="doc.state !== 'missing'"
+      class="flex flex-wrap items-center gap-3 border-y border-line px-4 py-3.5 sm:px-[22px]"
+    >
+      <p
+        v-if="doc.state === 'ok'"
+        class="flex flex-1 items-center gap-2 text-[15px] font-semibold leading-[1.3] text-success"
+      >
+        <IconCheckCircleSolid class="shrink-0" />Looks good
+      </p>
+      <p
+        v-else-if="doc.state === 'rejected'"
+        class="flex-1 text-sm leading-[1.4] text-danger"
+      >
+        <strong class="font-bold">Rejected.</strong> {{ doc.rejectReason }}
+      </p>
+      <p
+        v-else
+        class="min-w-[160px] flex-1 text-[15px] font-semibold leading-[1.3] text-ink"
+      >
+        {{ canReview ? doc.check : 'Not checked.' }}
+      </p>
+      <div
+        v-if="doc.state === 'pending' && canReview"
+        class="flex shrink-0 gap-2 max-sm:w-full max-sm:[&>*]:flex-1"
+      >
+        <button
+          type="button"
+          class="h-[38px] whitespace-nowrap rounded-sm border border-danger-line bg-surface px-3.5 text-[15px] font-bold leading-[normal] text-danger transition-colors hover:bg-row-problem focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-g-500/30 disabled:opacity-60"
+          :disabled="pending"
+          @click="$emit('reject')"
+        >
+          Reject document
+        </button>
+        <BaseButton
+          size="sm"
+          class="px-4 text-[15px]"
+          :loading="pending"
+          @click="$emit('ok')"
+        >
+          Looks good
+        </BaseButton>
+      </div>
+    </div>
+
     <div class="flex flex-1 flex-col bg-chip">
       <div
         v-if="!doc.documentId"
@@ -137,7 +182,7 @@ const iconButton = 'grid size-[30px] place-items-center rounded-sm bg-chip text-
           class="sr-only"
           role="status"
         >
-          Loading {{ doc.name }}…
+          Loading {{ doc.name }}â€¦
         </p>
       </div>
       <div
@@ -186,51 +231,6 @@ const iconButton = 'grid size-[30px] place-items-center rounded-sm bg-chip text-
           class="hidden min-h-[440px] w-full flex-1 border-0 sm:block xl:min-h-[600px]"
         />
       </template>
-    </div>
-
-    <div
-      v-if="doc.state !== 'missing'"
-      class="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3.5 sm:px-[22px]"
-    >
-      <p
-        v-if="doc.state === 'ok'"
-        class="flex flex-1 items-center gap-2 text-[15px] font-semibold leading-[1.3] text-success"
-      >
-        <IconCheckCircleSolid class="shrink-0" />Looks good
-      </p>
-      <p
-        v-else-if="doc.state === 'rejected'"
-        class="flex-1 text-sm leading-[1.4] text-danger"
-      >
-        <strong class="font-bold">Rejected.</strong> {{ doc.rejectReason }}
-      </p>
-      <p
-        v-else
-        class="min-w-[160px] flex-1 text-[15px] font-semibold leading-[1.3] text-ink"
-      >
-        {{ canReview ? doc.check : 'Not checked.' }}
-      </p>
-      <div
-        v-if="doc.state === 'pending' && canReview"
-        class="flex shrink-0 gap-2 max-sm:w-full max-sm:[&>*]:flex-1"
-      >
-        <button
-          type="button"
-          class="h-[38px] whitespace-nowrap rounded-sm border border-danger-line bg-surface px-3.5 text-[15px] font-bold leading-[normal] text-danger transition-colors hover:bg-row-problem focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-g-500/30 disabled:opacity-60"
-          :disabled="pending"
-          @click="$emit('reject')"
-        >
-          Reject document
-        </button>
-        <BaseButton
-          size="sm"
-          class="px-4 text-[15px]"
-          :loading="pending"
-          @click="$emit('ok')"
-        >
-          Looks good
-        </BaseButton>
-      </div>
     </div>
   </section>
 </template>
