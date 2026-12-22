@@ -31,7 +31,7 @@ export const ACTIVITY_RANGES: readonly FilterOption<ActivityRange>[] = [
 ]
 
 /** The modules the API logs today (its `module` filter). */
-const MODULE_KEYS = ['admin_management', 'approvals']
+const MODULE_KEYS = ['orders', 'vendors', 'approvals', 'marketplace_settings', 'admin_management']
 
 /** The API's actions (its `action` filter), in words. */
 const ACTIONS: Record<string, string> = {
@@ -48,6 +48,16 @@ const ACTIONS: Record<string, string> = {
   'admins.status.update': 'Changed account status',
   'shop_application.document_reviewed': 'Reviewed a shop document',
   'shop_application.decided': 'Decided a shop application',
+  'shop.added': 'Shop added for review',
+  'shop.went_live': 'Shop went live',
+  'shop.renamed': 'Shop renamed',
+  'shop.payout_frequency_changed': 'Shop payout timing changed',
+  'order.expired': 'Order not accepted in time',
+  'order.declined': 'Order declined',
+  'order.changed': 'Order changed',
+  'delivery_pricing.updated': 'Delivery pricing saved',
+  'category.catalog_kind_changed': 'Category type changed',
+  'menu_starter_sections.created': 'Starter menu categories added',
 }
 
 const PAGE_SIZE = 25
@@ -107,7 +117,8 @@ export function useActivityLog() {
     time: formatDayTime(item.createdAt),
     createdAt: item.createdAt,
     actorName: item.actor.displayName,
-    actorTone: toneFor(item.actor.id),
+    // System and Vendor entries have no id: colour them by name.
+    actorTone: toneFor(item.actor.id ?? item.actor.displayName ?? ''),
     module: moduleInfo(item.module).label,
     summary: item.summary,
   })))

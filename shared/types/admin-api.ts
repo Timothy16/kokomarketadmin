@@ -120,7 +120,8 @@ export interface AdminUserUpdate {
 /** One entry of GET /api/v1/admin/activity-log. */
 export interface ActivityLogItem {
   id: string
-  actor: { id: string, displayName: string }
+  /** `id` is null when it wasn't an admin ("System", "Vendor"). */
+  actor: { id: string | null, displayName: string }
   /** e.g. "admins.status.update", "shop_application.decided" */
   action: string
   /** API module key, e.g. "admin_management", "approvals" */
